@@ -26,7 +26,7 @@ Early development (milestone 1, demo v0.1). Implemented so far:
 | `agents/` · `guardrails/` · `llm.py` | LangGraph turn graph: input guardian (rules + LLM classifier, fixed answers without LLM), Coach (ReAct, 12-step limit), Planner subgraph (propose → `verify_plan` → correct, max. 3), output guardian (numbers with origin, warning, forbidden advice); `get_model(role)` with Gemini on Vertex AI |
 | `api/` · `observability.py` | FastAPI: `POST /chat` (Server-Sent Events with the agent's steps), `GET /day`, `GET/PUT /me/profile`; Firebase token, rate limit, sessions; Langfuse traces when its keys are set |
 | `frontend/` | React + Vite + TypeScript + Tailwind: chat with the agent's steps (SSE), day panel, profile form, Firebase login |
-| `Dockerfile` · `deploy/` · `scripts/bootstrap_gcp.sh` | One image (API + built frontend) on Cloud Run `europe-west1`; Cloud Build and Workload Identity Federation from GitLab CI |
+| `Dockerfile` · `deploy/` · `scripts/bootstrap_gcp.sh` | One image (API + built frontend) on Cloud Run `europe-west1`; Cloud Build and Workload Identity Federation from GitHub Actions |
 | `mcp_server/` | MCP server (FastMCP, Streamable HTTP) over the same tools: only deterministic tools (ADR-21), personal tokens stored as hashes, user taken from the token |
 | `tools/foods.py` + `data/` | Curated food table (202 foods: CIQUAL, 6 from BEDCA, recipes and approximations), build script and validation |
 

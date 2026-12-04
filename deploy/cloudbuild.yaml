@@ -1,5 +1,5 @@
-# Image build on Cloud Build, run by GitLab CI as the deploy service account (no Docker-in-Docker).
-# The Firebase web config (public by design) comes from GitLab variables as build arguments, so it
+# Image build on Cloud Build, run by GitHub Actions as the deploy service account (no Docker-in-Docker).
+# The Firebase web config (public by design) comes from GitHub Actions secrets as build arguments, so it
 # is not stored in the repository, where secret scanners would flag the AIza… key.
 steps:
   - name: gcr.io/cloud-builders/docker
