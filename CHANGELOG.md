@@ -4,6 +4,42 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12-04).
+
+### Added
+- Evaluation: harness with code checks and a G-Eval judge (rubric v4 after the author's calibration), now on Vertex AI (GPT-OSS 120B); 89 cases validated by the author and 31 conversations; review and calibration sheets; baseline chatbot (RAG in one call) against the agent; variants with one piece of the agent off; comparison of models per role (quality, cost, latency); simulated attacker with DeepTeam; retrieval quality passage by passage and faithfulness to the cited sources; ten real package photos from Open Food Facts.
+- Evaluation gate in CI before the deploy (numbers, RAG, safety and attacks, development partition, no judge).
+- Models: one model per role through `get_model(role)`; LiteLLM gateway with an ordered fallback chain (Gemini 3.5 Flash, then Claude Haiku on the Vertex AI EU endpoint); the guardian runs on Gemini 3.5 Flash-Lite.
+- RAG corpus only in Spanish, in its own collection `guides_es`; expert brief rebuilt on it and validated by the author.
+- Household measures with standard weights and volumes, and a provisional standard plate.
+- «Mis productos»: foods read from the nutrition label of a package; the vision extractor also reads a package's ingredients and allergens and warns an allergic user.
+- Recipe library of simple Spanish high-protein recipes, plus the user's own recipes.
+- Sign-in with email and password (verified email); terms and explicit consent before any data; account deletion (`DELETE /me`); privacy contact (`PRIVACY_CONTACT`).
+- Swimming and cycling in the activities table (Compendium 2011 METs).
+- MIT licence for the code and the terms of each data source in the README.
+- GitHub Actions pipeline (ADR-26), replacing GitLab CI: actions pinned by SHA on Node 24, Dependabot, actionlint, gitleaks, OIDC to GCP through a composite action.
+- GitHub protection: ruleset on `main` and `develop` (pull requests only, required checks, no force push or deletion) and the `production` environment limited to `main`; `QDRANT_URL` as a repository variable (CONTRIBUTING, GitHub settings).
+
+### Changed
+- The Coach never recommends alcohol; problematic drinking is referred.
+- Energy: cited activity factors, 7000 kcal/kg, deficit and gain limits.
+- Plant drinks are drinks, not dairy.
+- BEDCA: AESAN replied that the use in this educational, non-commercial project is fine (ADR-25, revision of 2026-10-22).
+- Pull requests replace merge requests; the template is `.github/pull_request_template.md`. `.gitlab-ci.yml` removed.
+- CI: pushes only run on `main`, `develop` and tags (work branches through their pull request); secret detection runs next to lint; superseded pull request runs are cancelled.
+
+### Fixed
+- Guardian: classifies the user's words, not the photo analysis, and sees the assistant's previous answer as context.
+- Number origin: a per-kg value needs its citation even if a tool echoes it; guideline passages are read as source text.
+- Diary: at most 2,000 g of one food per meal; implausible amounts are asked about.
+- Images: household measure files and the recipe library are copied into the container.
+- Evaluation: the judge retries timeouts and fails fast; a conversation keeps its code checks when the judge runs out of quota.
+
+### Security
+- Pillow 13.0.0 and certifi 2026.10.23, for known vulnerabilities.
+
+## [0.1.0] - 2026-10-16
+
 ### Added
 - Chat: one line per kind of agent step (four food searches are one «Consultando alimentos») with a spinner while it runs; also a spinner for «Mojo está pensando…».
 - Food search: close variants are not asked. With an exact match, alternatives within 10 % kcal are dropped («salmón» → al horno, not «¿al horno o crudo?»); variants that change the numbers (pechuga or muslo, leche entera o desnatada) are still asked.
@@ -42,3 +78,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Local MCP server: `search_food`, `get_nutrients`, `check_allergens`, `list_activities`, `log_meal`, `log_activity`, `get_day_balance`; resources `profile://me`, `diary://today`; prompt `resumen_de_mi_semana`; development token registry; attack test over HTTP.
 - Diary tools (`log_meal`, `log_activity`, `get_day_balance`, profile), Firebase token verification, `UserContext` and the Store (Firestore and in-memory), with the «another user's diary» attack tests.
 - Food table: 202 foods from CIQUAL 2020 and 6 from BEDCA (educational use, authorisation pending), with recipe or approximation fallbacks (`--no-bedca`), build script, validation and datasheet (ADR-25).
+
+[Unreleased]: https://github.com/GG-Miguel/mojo-picon/compare/v0.1.0...develop
+[0.1.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.1.0

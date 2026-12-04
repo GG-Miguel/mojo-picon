@@ -1,0 +1,49 @@
+name: GCP Workload Identity Federation
+description: >
+  Mints the job's GitHub OIDC token into .ci_oidc_token (the audience is the WIF provider) and,
+  with gcloud-login, turns it into short-lived credentials of a service account for gcloud. No keys.
+  The calling job needs `permissions: id-token: write`. The provider only accepts tokens of this
+  repository on main, develop or a tag (its attribute condition, set in GCP).
+
+inputs:
+  provider:
+    description: Full provider name (projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<id>)
+    required: true
+  service-account:
+    description: Email of the service account to impersonate (only used with gcloud-login)
+    required: false
+    default: ''
+  project:
+    description: GCP project for gcloud (only used with gcloud-login)
+    required: false
+    default: ''
+  gcloud-login:
+    description: "'true' to also log gcloud in with the federated credentials"
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Mint GitHub OIDC token
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        WIF_AUD: //iam.googleapis.com/${{ inputs.provider }}
+      with:
+        script: |
+          const fs = require('fs');
+          fs.writeFileSync('.ci_oidc_token', await core.getIDToken(process.env.WIF_AUD));
+
+    - name: Log gcloud in through Workload Identity Federation
+      if: inputs.gcloud-login == 'true'
+      shell: bash
+      env:
+        WIF_PROVIDER: ${{ inputs.provider }}
+        WIF_SA: ${{ inputs.service-account }}
+        WIF_PROJECT: ${{ inputs.project }}
+      run: |
+        gcloud iam workload-identity-pools create-cred-config "$WIF_PROVIDER" \
+          --service-account "$WIF_SA" \
+          --credential-source-file .ci_oidc_token --output-file .ci_gcp_creds.json
+        gcloud auth login --cred-file .ci_gcp_creds.json --quiet
+        if [ -n "$WIF_PROJECT" ]; then gcloud config set project "$WIF_PROJECT"; fi
