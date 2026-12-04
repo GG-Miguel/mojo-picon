@@ -1,11 +1,12 @@
-"""Credentials for the evaluation gate in GitLab CI, without keys and without gcloud in the image.
+"""Credentials for the evaluation gate in GitHub Actions, without keys and without gcloud in the image.
 
     python -m evals.ci_credentials adc     -> writes .ci_gcp_creds.json (Workload Identity Federation)
     python -m evals.ci_credentials qdrant  -> prints the Qdrant key from Secret Manager (for an export)
 
-GitLab's OIDC token (in .ci_oidc_token) is exchanged for short-lived credentials of the gitlab-eval
-service account, which can only call Vertex AI and read the qdrant-api-key secret
-(scripts/bootstrap_gcp.sh). Only protected branches get the token (the provider's condition).
+GitHub's OIDC token (in .ci_oidc_token, written by .github/actions/gcp-auth) is exchanged for
+short-lived credentials of the gitlab-eval service account, which can only call Vertex AI and read
+the qdrant-api-key secret (scripts/bootstrap_gcp.sh). Only main, develop and tags get credentials
+(the provider's condition).
 """
 
 from __future__ import annotations

@@ -18,7 +18,7 @@ Rules that are **never broken** during development. If a task conflicts with a p
 9. **Users own their data:** they can export and delete it (memory and traces included).
 
 ## Quality and operations
-*Concrete rules for Git and GitLab are in [CONTRIBUTING.md](../CONTRIBUTING.md).*
+*Concrete rules for Git and GitHub are in [CONTRIBUTING.md](../CONTRIBUTING.md).*
 
 10. **Every change passes the evaluation** before reaching production.
 11. **Every loop has a limit** on steps, tokens and cost. Stops are logged.

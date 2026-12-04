@@ -28,6 +28,6 @@ Mojo Picón is an agentic nutrition assistant (LangGraph + Gemini on Cloud Run, 
 5. Do not introduce secrets or personal data. Never make the repository public or publish `data/foods.csv` while it has BEDCA rows and AESAN has not authorised it (see CONTRIBUTING.md). If a key is needed, use an environment variable and add its name to `.env.example`.
 6. Ask before deleting files, adding major dependencies, changing the architecture or touching CI/CD or infrastructure.
 7. Small commits with Conventional Commits, authored by the project author and **without** a `Co-Authored-By` line. Backdated commits only when asked, following `CONTRIBUTING.md`.
-8. Keep the specs up to date: if behaviour changes, update `specs/` in the same merge request; record new decisions as ADRs.
-9. Open the merge request with the template and wait for the author's review; never merge your own work.
+8. Keep the specs up to date: if behaviour changes, update `specs/` in the same pull request; record new decisions as ADRs.
+9. Open the pull request with the template and wait for the author's review; never merge your own work.
 10. Report honestly: if something does not work or a test was skipped, say so.
