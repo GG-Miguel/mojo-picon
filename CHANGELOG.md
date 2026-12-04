@@ -18,6 +18,7 @@ Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12
 - Swimming and cycling in the activities table (Compendium 2011 METs).
 - MIT licence for the code and the terms of each data source in the README.
 - GitHub Actions pipeline (ADR-26), replacing GitLab CI: actions pinned by SHA on Node 24, Dependabot, actionlint, gitleaks, OIDC to GCP through a composite action.
+- GitHub protection: ruleset on `main` and `develop` (pull requests only, required checks, no force push or deletion) and the `production` environment limited to `main`; `QDRANT_URL` as a repository variable (CONTRIBUTING, GitHub settings).
 
 ### Changed
 - The Coach never recommends alcohol; problematic drinking is referred.
@@ -25,6 +26,7 @@ Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12
 - Plant drinks are drinks, not dairy.
 - BEDCA: AESAN replied that the use in this educational, non-commercial project is fine (ADR-25, revision of 2026-10-22).
 - Pull requests replace merge requests; the template is `.github/pull_request_template.md`. `.gitlab-ci.yml` removed.
+- CI: pushes only run on `main`, `develop` and tags (work branches through their pull request); secret detection runs next to lint; superseded pull request runs are cancelled.
 
 ### Fixed
 - Guardian: classifies the user's words, not the photo analysis, and sees the assistant's previous answer as context.
