@@ -6,8 +6,8 @@ Rules for working in this repository, for people and for the AI coding assistant
 
 | Branch | Use | Protection |
 |---|---|---|
-| `main` | Production; every push is deployed to Cloud Run after the evaluation gate | Protected (GitHub ruleset): pull requests only, with green CI; no force push or deletion |
-| `develop` | Integration; runs the evaluation gate (there is no staging deploy) | Protected (GitHub ruleset): pull requests only, with green CI; no force push or deletion |
+| `main` | Production; every push is deployed to Cloud Run after the evaluation gate | Protected: pull requests only, with green CI; no force push or deletion ([GitHub settings](#github-settings)) |
+| `develop` | Integration; runs the evaluation gate (there is no staging deploy) | Protected: pull requests only, with green CI; no force push or deletion ([GitHub settings](#github-settings)) |
 | `feat/<task>` · `fix/<task>` · `docs/…` · `chore/…` | Day-to-day work | Short-lived (hours or a few days) |
 
 ## Commits
@@ -24,12 +24,27 @@ Rules for working in this repository, for people and for the AI coding assistant
 - Every change to `develop` or `main` goes through a pull request, using the template (`.github/pull_request_template.md`).
 - Requirements: green CI (lint, tests, secret detection; on `main`, also the evaluation), reviewed by the author if written by the assistant, specs and docs updated if behaviour changes.
 - Squash when merging work branches.
+- Open review threads must be resolved before merging. No approval count is required: the author is the only maintainer and reviews every pull request, the assistant's included, before merging.
 
 ## CI/CD changes
 
 - The pipeline is `.github/workflows/ci.yml` (ADR-26). Validate every change with actionlint before pushing: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color`. The `actionlint` job checks it again in CI. Valid YAML can still be an invalid workflow.
 - Pin every third-party action by full commit SHA, with the version in a comment (`uses: owner/action@<sha> # v1.2.3`). Dependabot proposes the updates weekly.
 - Jobs that reach GCP use the composite action `.github/actions/gcp-auth` (OIDC → Workload Identity Federation, no keys) and need `permissions: id-token: write`. The provider only accepts this repository on `main`, `develop` or a tag, so those jobs cannot be tried from a work branch.
+
+## GitHub settings
+
+Settings that live in GitHub, not in the repository. Configured on 2026-12-04 (ADR-26); keep this section in step with them.
+
+- **Ruleset `main and develop`** (Settings → Rules → Rulesets), active on `refs/heads/main` and `refs/heads/develop`, with no bypass (administrators included):
+  - changes only through a pull request; 0 approvals required; review threads must be resolved;
+  - required status checks from GitHub Actions: `lint`, `actionlint`, `frontend`, `secret-detection`, `test` (the branch does not have to be up to date with the base);
+  - no force push (`non_fast_forward`) and no deletion.
+  - `eval-gate`, `deploy` and `release-image` are not required checks: they only run after the push to `develop`, `main` or a tag.
+  - In an emergency the ruleset can be disabled and enabled again from the same page; record why in the pull request that follows.
+- **Environment `production`** (Settings → Environments): deployments only from the branch `main` (deployment branch policy). It holds the secrets `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN` and `VITE_FIREBASE_APP_ID`, which only the `deploy` job receives.
+- **Repository variables** (Settings → Secrets and variables → Actions → Variables; configuration, not secrets): `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_BUILD_BUCKET`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_EVAL_SA`, `QDRANT_URL`. Without `GCP_WIF_PROVIDER` the jobs that reach GCP are skipped; without `QDRANT_URL` the evaluation gate fails on purpose.
+- **Security:** secret scanning and push protection are on; Dependabot version updates come from `.github/dependabot.yml`.
 
 ## Secrets
 

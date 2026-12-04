@@ -14,8 +14,11 @@
 #
 # Repository VARIABLES (Settings -> Secrets and variables -> Actions -> Variables):
 #   GCP_PROJECT_ID, GCP_REGION, GCP_BUILD_BUCKET, GCP_WIF_PROVIDER, GCP_DEPLOY_SA, GCP_EVAL_SA, QDRANT_URL
-# Secrets of the `production` environment:
+# Secrets of the `production` environment (deployments only from main):
 #   VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_APP_ID  (the AIza... key stays out of git)
+#
+# The ruleset on main and develop requires the checks lint, actionlint, frontend, secret-detection
+# and test: renaming one of these jobs means updating the ruleset too (CONTRIBUTING, GitHub settings).
 
 name: CI
 
