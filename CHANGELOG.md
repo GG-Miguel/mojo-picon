@@ -4,7 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12-04).
+## [0.2.0] - 2026-12-06
+
+Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12-04). Deployed to Cloud Run as image `app:68241ca`, also tagged `app:v0.2.0`.
 
 ### Added
 - Evaluation: harness with code checks and a G-Eval judge (rubric v4 after the author's calibration), now on Vertex AI (GPT-OSS 120B); 89 cases validated by the author and 31 conversations; review and calibration sheets; baseline chatbot (RAG in one call) against the agent; variants with one piece of the agent off; comparison of models per role (quality, cost, latency); simulated attacker with DeepTeam; retrieval quality passage by passage and faithfulness to the cited sources; ten real package photos from Open Food Facts.
@@ -79,5 +81,6 @@ Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12
 - Diary tools (`log_meal`, `log_activity`, `get_day_balance`, profile), Firebase token verification, `UserContext` and the Store (Firestore and in-memory), with the «another user's diary» attack tests.
 - Food table: 202 foods from CIQUAL 2020 and 6 from BEDCA (educational use, authorisation pending), with recipe or approximation fallbacks (`--no-bedca`), build script, validation and datasheet (ADR-25).
 
-[Unreleased]: https://github.com/GG-Miguel/mojo-picon/compare/v0.1.0...develop
+[Unreleased]: https://github.com/GG-Miguel/mojo-picon/compare/v0.2.0...develop
+[0.2.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.1.0
