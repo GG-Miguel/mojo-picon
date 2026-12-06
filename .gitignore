@@ -34,6 +34,7 @@ data/nutrition5k/
 .vscode/
 .DS_Store
 *.swp
+.obsidian/
 .ci_*
 
 # Evaluation: detailed results stay local; the Markdown reports are the evidence

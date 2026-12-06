@@ -1,6 +1,6 @@
 # Only what the image needs: no secrets, environments, caches, tests or raw data
 .git
-.gitlab
+.github
 .venv
 **/__pycache__
 .*_cache
