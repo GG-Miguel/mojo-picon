@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- `scripts/bootstrap_gcp.sh` creates the GitHub Actions Workload Identity Federation provider (same mapping and condition as in use) instead of the GitLab one; the GitLab provider is disabled in GCP (ADR-26).
+- Dependabot groups only minor and patch updates; each major comes in its own pull request, and `@types/node` majors are ignored (Node 22 runtime).
+- GitHub: Dependabot alerts and security updates on, branches deleted on merge, wiki off (CONTRIBUTING, GitHub settings).
+
 ## [0.2.0] - 2026-12-06
 
 Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12-04). Deployed to Cloud Run as image `app:68241ca`, also tagged `app:v0.2.0`.
