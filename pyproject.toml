@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.143.0",
-    "fastmcp>=4.1.0",
+    "fastmcp>=4.2.7",
     "firebase-admin>=7.7.0",
     "google-cloud-firestore>=2.34.1",
     "httpx>=0.28.1",
@@ -27,7 +27,7 @@ dependencies = [
 
 [dependency-groups]
 data = [
-    "pypdf>=6.20.1",
+    "pypdf>=6.21.4",
     "xlrd>=2.0.2",
 ]
 dev = [
