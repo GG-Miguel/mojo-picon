@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Shared household for couples (specs/shared-household.md, step 1, backend only):
+  - create a household and invite your partner with a single-use code (48 h; only its hash is stored);
+  - one shopping list for both, with quantities converted and added up by code and grouped by supermarket section;
+  - who added or ticked each item is shown, and a former member is not named;
+  - REST routes under `/household`; Coach tools `add_to_shopping_list`, `list_shopping`, `check_shopping_item` and `remove_shopping_item`, also exposed through MCP;
+  - joining, inviting and leaving are only possible from the app, never through a tool.
+
 ### Changed
 - `scripts/bootstrap_gcp.sh` creates the GitHub Actions Workload Identity Federation provider (same mapping and condition as in use) instead of the GitLab one; the GitLab provider is disabled in GCP (ADR-26).
 - Dependabot groups only minor and patch updates; each major comes in its own pull request, and `@types/node` majors are ignored (Node 22 runtime).
