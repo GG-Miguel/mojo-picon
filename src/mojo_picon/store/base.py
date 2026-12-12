@@ -1,12 +1,13 @@
-"""Data access. Every method takes the UserContext and only touches `users/{ctx.uid}` (ADR-14).
+"""Data access. Every method takes the UserContext and only touches `users/{ctx.uid}` (ADR-14), or the
+household that `users/{ctx.uid}` points to, after checking that ctx.uid is one of its members.
 
-There is no method that receives a uid from outside: a tool cannot read or write another
-user's data even if the model asks for it.
+There is no method that receives a uid or a household id from outside: a tool cannot read or write
+another user's data, or another household's list, even if the model asks for it.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol
 
 from mojo_picon.auth.context import UserContext
@@ -14,6 +15,8 @@ from mojo_picon.domain import Profile
 from mojo_picon.domain.consent import Consent
 from mojo_picon.domain.diary import DiaryEntry, Session
 from mojo_picon.domain.food import Food
+from mojo_picon.domain.household import Household, Invite
+from mojo_picon.domain.shopping import ShoppingItem
 
 
 class Store(Protocol):
@@ -40,5 +43,51 @@ class Store(Protocol):
     async def save_consent(self, ctx: UserContext, consent: Consent) -> None: ...
 
     async def delete_user(self, ctx: UserContext) -> None:
-        """Everything of the user: profile, diary, products, sessions and consent (right to erasure)."""
+        """Everything of the user: profile, diary, products, sessions and consent (right to erasure).
+        The user leaves their household first, as in `leave_household`."""
         ...
+
+    # Household (specs/shared-household.md). The household is resolved from ctx.uid on every call and
+    # membership is checked in the same transaction: no method receives a household id (ADR-14).
+
+    async def get_household(self, ctx: UserContext) -> Household | None: ...
+
+    async def setup_household(self, ctx: UserContext, name: str, display_name: str, now: datetime) -> Household:
+        """Create the user's household, or rename it and set their display name if they have one."""
+        ...
+
+    async def create_invite(self, ctx: UserContext, code_hash: str, now: datetime) -> Invite:
+        """Owner only; replaces any earlier invite of the household."""
+        ...
+
+    async def preview_invite(self, ctx: UserContext, code_hash: str, now: datetime) -> Household:
+        """The household an invite leads to, if the user could join it (raises HouseholdError if not)."""
+        ...
+
+    async def join_household(self, ctx: UserContext, code_hash: str, display_name: str, now: datetime) -> Household:
+        """Join with an invite: the joiner's pending items are carried over and their household of one ends."""
+        ...
+
+    async def leave_household(self, ctx: UserContext) -> None:
+        """The last member leaving deletes the household; the others no longer see who added what."""
+        ...
+
+    async def remove_member(self, ctx: UserContext, member_uid: str) -> Household:
+        """Owner only. `member_uid` is a target checked against the members, not an identity."""
+        ...
+
+    async def list_shopping(self, ctx: UserContext) -> list[ShoppingItem]: ...
+
+    async def add_shopping_items(
+        self, ctx: UserContext, items: list[ShoppingItem], now: datetime
+    ) -> list[ShoppingItem]:
+        """Merge by item id in one transaction. A user without a household gets a household of one."""
+        ...
+
+    async def check_shopping_item(
+        self, ctx: UserContext, item_id: str, checked: bool, now: datetime
+    ) -> ShoppingItem: ...
+
+    async def remove_shopping_item(self, ctx: UserContext, item_id: str) -> None: ...
+
+    async def clear_checked(self, ctx: UserContext) -> int: ...
