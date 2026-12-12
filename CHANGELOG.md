@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- `scripts/bootstrap_gcp.sh` creates the GitHub Actions Workload Identity Federation provider (same mapping and condition as in use) instead of the GitLab one; the GitLab provider is disabled in GCP (ADR-26).
+- Dependabot groups only minor and patch updates; each major comes in its own pull request, and `@types/node` majors are ignored (Node 22 runtime).
+- GitHub: Dependabot alerts and security updates on, branches deleted on merge, wiki off (CONTRIBUTING, GitHub settings).
+
+### Security
+- Packages with open Dependabot alerts updated to their fixed versions (PR #19): filelock 4.3.3 (with litellm 1.112.2), pypdf 6.21.4, virtualenv 21.16.0, pyasn1 0.6.5, fastmcp 4.2.7 (authlib no longer installed), dnspython 2.9.2, opentelemetry 1.46.1, joserfc 1.8.0, setuptools 84.2.1; in the frontend websocket-driver 0.8.3 and re2js 2.10.0. `@grpc/grpc-js` stays on 1.9.x, pinned by Firebase (server-side advisories, not used by the web build).
+
 ## [0.2.0] - 2026-12-06
 
 Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12-04). Deployed to Cloud Run as image `app:68241ca`, also tagged `app:v0.2.0`.

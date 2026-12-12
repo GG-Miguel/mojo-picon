@@ -1,5 +1,9 @@
-# Weekly update pull requests, grouped per ecosystem so they stay few. Actions are pinned by commit
-# SHA in the workflows; Dependabot updates the SHA and the version comment together.
+# Weekly update pull requests. Minor and patch updates are grouped per ecosystem so they stay few;
+# every major update comes in its own pull request, because CI does not exercise everything a
+# major can break (e.g. langfuse 5 removed the trace listing that DELETE /me uses, and the unit
+# tests run with a fake tracer). Close a major's pull request to skip that major.
+# Actions are pinned by commit SHA in the workflows; Dependabot updates the SHA and the version
+# comment together.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,7 +13,7 @@ updates:
     target-branch: develop
     groups:
       actions:
-        patterns: ['*']
+        update-types: [minor, patch]
 
   - package-ecosystem: uv
     directory: /
@@ -18,7 +22,7 @@ updates:
     target-branch: develop
     groups:
       python:
-        patterns: ['*']
+        update-types: [minor, patch]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -27,4 +31,9 @@ updates:
     target-branch: develop
     groups:
       frontend:
-        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # The image builds the frontend on Node 22 (Dockerfile, CI): types of a newer Node would let
+      # code use APIs that the runtime does not have.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
