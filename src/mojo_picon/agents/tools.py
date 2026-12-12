@@ -11,6 +11,7 @@ numbers in these results to check the origin of the numbers in the answer (ADR-1
 
 import json
 from dataclasses import asdict
+from datetime import UTC, datetime
 
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
@@ -20,8 +21,10 @@ from pydantic import BaseModel, Field, model_validator
 from pydantic_core import to_jsonable_python
 
 from mojo_picon.domain.diary import EntrySource, MealItem
+from mojo_picon.domain.household import HouseholdError
+from mojo_picon.domain.shopping import ShoppingError
 from mojo_picon.guardrails.output import RETRIEVAL_TOOL
-from mojo_picon.tools import diary
+from mojo_picon.tools import diary, shopping
 from mojo_picon.tools.energy import per_kg_target as compute_per_kg_target
 from mojo_picon.tools.food_search import check_allergens as compute_allergens
 from mojo_picon.tools.food_search import get_nutrients as compute_nutrients
@@ -30,6 +33,7 @@ from mojo_picon.tools.products import MAX_PRODUCTS, ProductError, matching
 from mojo_picon.tools.products import save_product as store_product
 from mojo_picon.tools.recipes import USER_CATEGORY, RecipeError, build_user_recipe, load_recipes
 from mojo_picon.tools.recipes import matching as matching_recipes
+from mojo_picon.tools.shopping import ShoppingRequest
 
 PLAN_TOOL = "plan_rest_of_day"  # handled by the Planner subgraph, not by the ToolNode
 RECIPE_SERVING = "racion"  # log_meal measure for one serving of a recipe (Mis recetas)
@@ -298,6 +302,54 @@ async def save_recipe(name: str, servings: int, ingredients: list[RecipeIngredie
     return _json({"guardada": _recipe_card(recipe, None, ctx.foods, allergens), "raciones": servings})
 
 
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+@tool
+async def add_to_shopping_list(items: list[ShoppingRequest], runtime: ToolRuntime) -> str:
+    """Añade a la lista de la compra del hogar (compartida con su pareja si la tiene). Cada artículo: el
+    `food_id` de search_food, o `text` si no es un alimento de la tabla (papel de cocina, jabón). Pon
+    `quantity` y `unit` solo si el usuario dice cantidad (g, kg, ml, l, unidad, docena, paquete, bote,
+    lata, botella). Si el artículo ya está en la lista, las cantidades se suman."""
+    ctx = runtime.context
+    try:
+        lines = await shopping.add_to_list(ctx.user, ctx.store, await _foods(ctx), items, _now())
+    except (ShoppingError, HouseholdError) as e:
+        return _json({"error": str(e)})
+    return _json({"en_la_lista": lines})
+
+
+@tool
+async def list_shopping(runtime: ToolRuntime) -> str:
+    """La lista de la compra del hogar por secciones del súper: qué falta, qué está comprado y quién
+    lo añadió o lo marcó."""
+    ctx = runtime.context
+    return _json(await shopping.view(ctx.user, ctx.store))
+
+
+@tool
+async def check_shopping_item(item_id: str, runtime: ToolRuntime, checked: bool = True) -> str:
+    """Marca como comprado (o desmarca con checked=false) un artículo de la lista, por su `id` de
+    list_shopping o add_to_shopping_list."""
+    ctx = runtime.context
+    try:
+        return _json({"marcado": await shopping.check(ctx.user, ctx.store, item_id, _now(), checked=checked)})
+    except (ShoppingError, HouseholdError) as e:
+        return _json({"error": str(e)})
+
+
+@tool
+async def remove_shopping_item(item_id: str, runtime: ToolRuntime) -> str:
+    """Quita un artículo de la lista de la compra, por su `id`."""
+    ctx = runtime.context
+    try:
+        await shopping.remove(ctx.user, ctx.store, item_id)
+    except (ShoppingError, HouseholdError) as e:
+        return _json({"error": str(e)})
+    return _json({"quitado": item_id})
+
+
 @tool(PLAN_TOOL)
 def plan_rest_of_day(meals: list[str], preferences: str = "") -> str:
     """Propone qué comer el resto del día (p. ej. meals=["merienda", "cena"]) y lo verifica con código
@@ -318,5 +370,9 @@ COACH_TOOLS = [
     get_day_balance,
     per_kg_target,
     search_guides,
+    add_to_shopping_list,
+    list_shopping,
+    check_shopping_item,
+    remove_shopping_item,
     plan_rest_of_day,
 ]

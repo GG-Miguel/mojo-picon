@@ -46,6 +46,9 @@ async def test_only_deterministic_tools_are_exposed(mcp):
         "log_meal",
         "log_activity",
         "get_day_balance",
+        "add_to_shopping_list",
+        "get_shopping_list",
+        "check_shopping_item",
     }
 
 
@@ -147,3 +150,16 @@ async def test_diary_uses_the_profile_timezone(store):
 
     local_day = datetime.fromisoformat(entry["timestamp"]).astimezone(ZoneInfo("America/Mexico_City")).date()
     assert len(await store.list_entries(ANA, local_day)) == 1
+
+
+async def test_the_shopping_list_through_mcp_is_the_token_owners_household(mcp, store):
+    added = await call(
+        mcp, "add_to_shopping_list", items=[{"food_id": "leche_semidesnatada", "quantity": 1, "unit": "l"}]
+    )
+    assert added["result"][0]["amount"] == "1 l"
+    listed = await call(mcp, "get_shopping_list")
+    assert listed["pending"] == 1 and listed["sections"]["lacteos"][0]["id"] == "leche_semidesnatada"
+    ticked = await call(mcp, "check_shopping_item", item_id="leche_semidesnatada")
+    assert ticked["checked"] is True
+    with pytest.raises(ToolError):
+        await call(mcp, "check_shopping_item", item_id="no_existe")
