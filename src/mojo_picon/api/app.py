@@ -37,6 +37,7 @@ from mojo_picon.api.events import (
     TraceEvent,
     sse,
 )
+from mojo_picon.api.household import add_household_errors, household_router
 from mojo_picon.auth import InvalidTokenError, TokenVerifier, UserContext, bearer_token
 from mojo_picon.domain import Food, Profile
 from mojo_picon.domain.consent import CONSENT_VERSION, Consent
@@ -174,6 +175,9 @@ def create_app(deps: AppDeps) -> FastAPI:
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    add_household_errors(app)
+    app.include_router(household_router(deps.store, deps.foods, consented_user))
 
     @app.get("/me/profile")
     async def get_profile(user: User) -> Profile:
