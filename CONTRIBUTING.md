@@ -44,7 +44,14 @@ Settings that live in GitHub, not in the repository. Configured on 2026-12-04 (A
   - In an emergency the ruleset can be disabled and enabled again from the same page; record why in the pull request that follows.
 - **Environment `production`** (Settings → Environments): deployments only from the branch `main` (deployment branch policy). It holds the secrets `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN` and `VITE_FIREBASE_APP_ID`, which only the `deploy` job receives.
 - **Repository variables** (Settings → Secrets and variables → Actions → Variables; configuration, not secrets): `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_BUILD_BUCKET`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_EVAL_SA`, `QDRANT_URL`. Without `GCP_WIF_PROVIDER` the jobs that reach GCP are skipped; without `QDRANT_URL` the evaluation gate fails on purpose.
-- **Security:** secret scanning and push protection are on; Dependabot version updates come from `.github/dependabot.yml`.
+- **Security:** secret scanning and push protection are on; Dependabot alerts and security updates are on; Dependabot version updates come from `.github/dependabot.yml`.
+- **Repository:** branches are deleted when their pull request is merged; the wiki is off (documentation lives in the repository).
+
+## Dependency updates
+
+- Dependabot opens weekly pull requests into `develop`: minor and patch updates grouped per ecosystem, each major update on its own.
+- A green CI is not enough for a major: unit tests use fakes for Langfuse, Firestore, Firebase and the models. Read the release notes, check every call the project makes to that library (e.g. `src/mojo_picon/observability.py` for Langfuse) and say in the pull request how it was checked. To skip a major, close its pull request.
+- `@types/node` stays on the major of the Node runtime (Node 22 in the Dockerfile and CI); Dependabot ignores its majors.
 
 ## Secrets
 

@@ -4,7 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12-04).
+### Changed
+- `scripts/bootstrap_gcp.sh` creates the GitHub Actions Workload Identity Federation provider (same mapping and condition as in use) instead of the GitLab one; the GitLab provider is disabled in GCP (ADR-26).
+- Dependabot groups only minor and patch updates; each major comes in its own pull request, and `@types/node` majors are ignored (Node 22 runtime).
+- GitHub: Dependabot alerts and security updates on, branches deleted on merge, wiki off (CONTRIBUTING, GitHub settings).
+
+### Security
+- Packages with open Dependabot alerts updated to their fixed versions (PR #19): filelock 4.3.3 (with litellm 1.112.2), pypdf 6.21.4, virtualenv 21.16.0, pyasn1 0.6.5, fastmcp 4.2.7 (authlib no longer installed), dnspython 2.9.2, opentelemetry 1.46.1, joserfc 1.8.0, setuptools 84.2.1; in the frontend websocket-driver 0.8.3 and re2js 2.10.0. `@grpc/grpc-js` stays on 1.9.x, pinned by Firebase (server-side advisories, not used by the web build).
+
+## [0.2.0] - 2026-12-06
+
+Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12-04). Deployed to Cloud Run as image `app:68241ca`, also tagged `app:v0.2.0`.
 
 ### Added
 - Evaluation: harness with code checks and a G-Eval judge (rubric v4 after the author's calibration), now on Vertex AI (GPT-OSS 120B); 89 cases validated by the author and 31 conversations; review and calibration sheets; baseline chatbot (RAG in one call) against the agent; variants with one piece of the agent off; comparison of models per role (quality, cost, latency); simulated attacker with DeepTeam; retrieval quality passage by passage and faithfulness to the cited sources; ten real package photos from Open Food Facts.
@@ -79,5 +89,6 @@ Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12
 - Diary tools (`log_meal`, `log_activity`, `get_day_balance`, profile), Firebase token verification, `UserContext` and the Store (Firestore and in-memory), with the «another user's diary» attack tests.
 - Food table: 202 foods from CIQUAL 2020 and 6 from BEDCA (educational use, authorisation pending), with recipe or approximation fallbacks (`--no-bedca`), build script, validation and datasheet (ADR-25).
 
-[Unreleased]: https://github.com/GG-Miguel/mojo-picon/compare/v0.1.0...develop
+[Unreleased]: https://github.com/GG-Miguel/mojo-picon/compare/v0.2.0...develop
+[0.2.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.1.0
