@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Shared household for couples (specs/shared-household.md, step 1, backend only):
+  - create a household and invite your partner with a single-use code (48 h; only its hash is stored);
+  - one shopping list for both, with quantities converted and added up by code and grouped by supermarket section;
+  - who added or ticked each item is shown, and a former member is not named;
+  - REST routes under `/household`; Coach tools `add_to_shopping_list`, `list_shopping`, `check_shopping_item` and `remove_shopping_item`, also exposed through MCP;
+  - joining, inviting and leaving are only possible from the app, never through a tool.
+
 ### Fixed
 - LiteLLM 1.112 rejects a `temperature` for Gemini 3.5 Flash-Lite and 3.8 Flash, so every call through the gateway with those models failed: the guardian (Flash-Lite), the Coach, the planner and vision (3.8 Flash by default) and the red-team attacker. The temperature is now sent only to models that take it, as LiteLLM reports them. The evaluation gate on `develop` had failed on atq-12 (not referred) because the guardian's classifier never answered.
 - Right to erasure: Langfuse 5 removed `trace.list`, so `DELETE /me` could not find the user's traces to delete them. They are now found through their root observations (`observations.get_many`, cursor pagination). A contract test checks the installed client still has those calls, because the other tests use a fake tracer.
