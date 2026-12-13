@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Chat } from './components/Chat'
 import { DayPanel } from './components/DayPanel'
 import { EmailLogin } from './components/EmailLogin'
+import { Household } from './components/Household'
 import { ConsentScreen, PrivacyDialog } from './components/Privacy'
 import { ProfileForm } from './components/ProfileForm'
+import { ShoppingList } from './components/ShoppingList'
 import {
   acceptConsent,
   ApiError,
@@ -33,6 +35,7 @@ export default function App() {
   const [editing, setEditing] = useState<Profile | null>(null) // open profile editor (chat stays mounted)
   const [consent, setConsent] = useState<ConsentState | undefined>(undefined)
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [view, setView] = useState<View>('coach') // the chat stays mounted while another view is open
 
   useEffect(() => watchSession(setSession), [])
 
@@ -102,6 +105,20 @@ export default function App() {
         </h1>
         <div className="flex items-center gap-3 text-sm text-stone-500">
           {hasProfile && (
+            <nav className="flex gap-1" aria-label="Secciones">
+              {VIEWS.map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setView(key)}
+                  aria-current={view === key ? 'page' : undefined}
+                  className={`rounded-full px-3 py-1 ${view === key ? 'bg-picon text-white' : 'hover:bg-stone-100'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
+          {hasProfile && (
             <button
               onClick={async () => setEditing(await getProfile(await session.token()))}
               className="underline"
@@ -129,12 +146,24 @@ export default function App() {
           }}
         />
       ) : (
-        <main className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <Chat token={session.token} onDayUpdated={refreshDay} />
-          <div className="border-stone-200 bg-white md:w-80 md:border-l max-md:border-t max-md:max-h-[40%] max-md:overflow-y-auto">
-            <DayPanel day={day} />
-          </div>
-        </main>
+        <>
+          {view === 'list' && (
+            <main className="min-h-0 flex-1 overflow-y-auto">
+              <ShoppingList token={session.token} onOpenHousehold={() => setView('household')} />
+            </main>
+          )}
+          {view === 'household' && (
+            <main className="min-h-0 flex-1 overflow-y-auto">
+              <Household token={session.token} defaultName={firstName(session.name)} />
+            </main>
+          )}
+          <main className={`flex min-h-0 flex-1 flex-col md:flex-row ${view === 'coach' ? '' : 'hidden'}`}>
+            <Chat token={session.token} onDayUpdated={refreshDay} />
+            <div className="border-stone-200 bg-white md:w-80 md:border-l max-md:border-t max-md:max-h-[40%] max-md:overflow-y-auto">
+              <DayPanel day={day} />
+            </div>
+          </main>
+        </>
       )}
       {editing && (
         <div className="fixed inset-0 z-10 overflow-y-auto bg-stone-900/40 p-4">
@@ -169,6 +198,18 @@ export default function App() {
       </footer>
     </div>
   )
+}
+
+type View = 'coach' | 'list' | 'household'
+const VIEWS: [View, string][] = [
+  ['coach', 'Mojo'],
+  ['list', 'Lista'],
+  ['household', 'Hogar'],
+]
+
+/** A suggestion for the name the partner will see: the first word of the account's name, not an email. */
+function firstName(name: string): string {
+  return name.includes('@') ? '' : (name.split(' ')[0] ?? '')
 }
 
 function AiNotice() {
