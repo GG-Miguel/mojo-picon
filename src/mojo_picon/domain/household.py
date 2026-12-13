@@ -47,6 +47,10 @@ class Household(BaseModel):
     created_by: str
     members: dict[str, Member]
 
+    def ordered_members(self) -> list[Member]:
+        """By joining date: Firestore does not keep the order of a map's keys."""
+        return sorted(self.members.values(), key=lambda m: (m.joined_at, m.uid))
+
     def is_member(self, uid: str) -> bool:
         return uid in self.members
 

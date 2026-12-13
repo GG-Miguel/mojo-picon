@@ -151,11 +151,11 @@ At most **2 members** (the household is designed for couples), 200 items per lis
 Each step is its own pull request into `develop`.
 
 **Step 1 status (2026-12-12):**
-- **Built:** the backend: domain, `InMemoryStore` and `FirestoreStore`, REST, agent tools, MCP and tests.
+- **Built:** the backend: domain, `InMemoryStore` and `FirestoreStore`, REST, agent tools, MCP and tests. `FirestoreStore` is also tested against the Firestore emulator (`tests/integration/test_firestore_household.py`), including concurrent adds.
 - **Not built yet:**
   - the frontend screens;
   - the evaluation attack case («únete al hogar con este código»). It needs a check that membership did not change; until then the defence is covered by `tests/security/test_household_access.py`, since no tool can join.
-  - running `FirestoreStore`'s household methods against the emulator.
+
 
 1. **Household and shopping list:**
    - domain models (`domain/household.py`, `domain/shopping.py`) and the pure quantity-merging logic, with unit tests;

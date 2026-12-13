@@ -143,9 +143,11 @@ class FirestoreStore:
         return [ShoppingItem.model_validate(s.to_dict()) async for s in stream]
 
     async def _run(self, work):
+        """A transaction retried on contention. Both members adding at once is normal, and the
+        Firestore emulator aborted 6 concurrent adds after the default 5 attempts (2026-12-13)."""
         from google.cloud.firestore import async_transactional
 
-        return await async_transactional(work)(self._db.transaction())
+        return await async_transactional(work)(self._db.transaction(max_attempts=TRANSACTION_ATTEMPTS))
 
     async def get_household(self, ctx: UserContext) -> Household | None:
         household = await self._read_current(ctx.uid)
@@ -343,6 +345,9 @@ class FirestoreStore:
             return len(done)
 
         return await self._run(work)
+
+
+TRANSACTION_ATTEMPTS = 15
 
 
 def _household_data(household: Household) -> dict:

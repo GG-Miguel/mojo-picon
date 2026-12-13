@@ -118,7 +118,7 @@ async def view(ctx: UserContext, store: Store) -> ShoppingListView:
         sections.setdefault(item.section, []).append(_line(item, household))
     return ShoppingListView(
         household=household.name if household else None,
-        members=[m.display_name or FORMER_MEMBER for m in household.members.values()] if household else [],
+        members=[m.display_name or FORMER_MEMBER for m in household.ordered_members()] if household else [],
         pending=sum(not i.checked for i in items),
         sections=sections,
         updated_at=max((i.updated_at for i in items), default=None),

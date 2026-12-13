@@ -57,7 +57,7 @@ def household_json(household: Household | None, uid: str) -> dict:
             "full": household.is_full(),
             "members": [
                 {"uid": m.uid, "display_name": m.display_name, "role": m.role, "me": m.uid == uid}
-                for m in sorted(household.members.values(), key=lambda m: m.joined_at)
+                for m in household.ordered_members()
             ],
         }
     }
