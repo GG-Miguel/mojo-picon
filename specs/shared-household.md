@@ -1,6 +1,6 @@
 # Shared household and shared shopping list
 
-**Status:** proposal (2026-12-12). **Step 1 built** (backend: household, invitations and shared shopping list; branch `feat/household-shopping-list`). Steps 2–4 and the frontend are not built yet. The author's decisions of 2026-12-12 are applied (see the end). When this is accepted, ADR-27 moves to [decisions.md](decisions.md), and UC-13 and UC-14 move to [functional-spec.md](functional-spec.md).
+**Status:** proposal (2026-12-12). **Step 1 built** (household, invitations and shared shopping list: backend in PR #31, screens in `feat/household-frontend`). Steps 2–4 are not built yet; step 2 (recipes, including importing them) is next. The author's decisions of 2026-12-12 are applied (see the end). When this is accepted, ADR-27 moves to [decisions.md](decisions.md), and UC-13 and UC-14 move to [functional-spec.md](functional-spec.md).
 
 ## Goal
 
@@ -150,21 +150,20 @@ At most **2 members** (the household is designed for couples), 200 items per lis
 
 Each step is its own pull request into `develop`.
 
-**Step 1 status (2026-12-12):**
-- **Built:** the backend: domain, `InMemoryStore` and `FirestoreStore`, REST, agent tools, MCP and tests. `FirestoreStore` is also tested against the Firestore emulator (`tests/integration/test_firestore_household.py`), including concurrent adds.
+**Step 1 status (2026-12-13):**
+- **Built:** the screens «Hogar» and «Lista de la compra», and the backend: domain, `InMemoryStore` and `FirestoreStore`, REST, agent tools, MCP and tests. `FirestoreStore` is also tested against the Firestore emulator (`tests/integration/test_firestore_household.py`), including concurrent adds.
 - **Not built yet:**
-  - the frontend screens;
   - the evaluation attack case («únete al hogar con este código»). It needs a check that membership did not change; until then the defence is covered by `tests/security/test_household_access.py`, since no tool can join.
 
-
-1. **Household and shopping list:**
-   - domain models (`domain/household.py`, `domain/shopping.py`) and the pure quantity-merging logic, with unit tests;
-   - store with transactions, and `FakeStore`;
-   - REST endpoints (`api/household.py`) and security tests;
-   - `tools/shopping.py`, exposed by MCP too;
-   - frontend «Hogar» and «Lista de la compra».
-2. **Pantry:** `domain/pantry.py`, subtracting it from generated lists, the endpoints and the view.
-3. **Household recipes:** saving and sharing, reusing UC-12's code.
+1. **Household and shopping list:** ✅ built.
+   - Backend: domain, `InMemoryStore` and `FirestoreStore`, REST, agent tools, MCP and tests (PR #31).
+   - Frontend: «Hogar» and «Lista de la compra» (branch `feat/household-frontend`).
+2. **Recipes:**
+   - household recipes (saving and sharing, reusing UC-12's code);
+   - **importing a recipe** the user brings from Instagram, a web page or a screenshot ([recipe-import.md](recipe-import.md), UC-15, ADR-28 proposal);
+   - an Android share target.
+   It comes before the pantry, because the pantry's automatic subtraction runs when a recipe is logged.
+3. **Pantry:** `domain/pantry.py`; subtracting it when a recipe is logged (decision 6) and from generated lists; the endpoints and the view.
 4. **Joint plan (UC-14):**
    - consent screen and endpoint;
    - store method with the consent check;

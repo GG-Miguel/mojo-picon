@@ -9,6 +9,8 @@ Spec-Driven Development: what the product must do and why, written before the co
 | [guardrails.md](guardrails.md) | Input and output guardrails, the three-level risk policy and numbers with origin |
 | [food-table.md](food-table.md) | Sources, licences and build method of the curated food table |
 | [decisions.md](decisions.md) | Architecture Decision Records (ADR-01 … ADR-26) |
+| [shared-household.md](shared-household.md) | **Proposal:** a couple's household: shared shopping list, pantry, household recipes and joint plan (UC-13, UC-14, ADR-27) |
+| [recipe-import.md](recipe-import.md) | **Proposal:** importing a recipe the user brings from Instagram, a web page or a screenshot (UC-15, ADR-28) |
 
 ## How to keep them up to date
 
