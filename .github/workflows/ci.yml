@@ -208,7 +208,16 @@ jobs:
             --gcs-source-staging-dir "gs://$GCP_BUILD_BUCKET/source"
       - name: Deploy to Cloud Run
         run: |
-          sed "s|\${IMAGE}|$IMAGE|" deploy/service.yaml > .ci_service.yaml
+          # Deploy by digest, not by tag: a re-run rebuilds the same tag (e.g. after a secret changes),
+          # and with the tag the service spec would be unchanged, so Cloud Run kept the old revision.
+          DIGEST="$(gcloud artifacts docker images describe "$IMAGE" --format 'value(image_summary.digest)')"
+          if [ -z "$DIGEST" ]; then
+            echo "::error::No digest found for $IMAGE"
+            exit 1
+          fi
+          IMAGE_REF="${IMAGE%:*}@$DIGEST"
+          echo "Deploying $IMAGE_REF"
+          sed "s|\${IMAGE}|$IMAGE_REF|" deploy/service.yaml > .ci_service.yaml
           # Public access was granted once by scripts/bootstrap_gcp.sh; replace keeps it
           gcloud run services replace .ci_service.yaml --region "$GCP_REGION"
           gcloud run services describe mojo-picon --region "$GCP_REGION" --format 'value(status.url)'
