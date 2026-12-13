@@ -22,11 +22,14 @@ from pydantic import Field
 from mojo_picon.auth.context import UserContext
 from mojo_picon.domain import Food, Nutrients
 from mojo_picon.domain.diary import ActivityEntry, EntrySource, MealEntry, MealItem
+from mojo_picon.domain.household import HouseholdError
+from mojo_picon.domain.shopping import ItemSource, ShoppingError
 from mojo_picon.mcp_server.tokens import user_context_from
 from mojo_picon.store.base import Store
-from mojo_picon.tools import diary
+from mojo_picon.tools import diary, shopping
 from mojo_picon.tools.energy import MetActivity
 from mojo_picon.tools.food_search import FoodIndex, SearchResult, UnknownFoodError, check_allergens, get_nutrients
+from mojo_picon.tools.shopping import ShoppingLine, ShoppingListView, ShoppingRequest
 
 # request_id becomes a Firestore document id: safe characters only
 RequestId = Annotated[str | None, Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
@@ -35,8 +38,9 @@ INSTRUCTIONS = """\
 Mojo Picón: nutrition diary tools for the user who owns the token. Food names are in Spanish.
 Numbers come from official food composition tables (CIQUAL, BEDCA), never from a model.
 Workflow: search_food -> pick a food_id (ask the user if the result is ambiguous) -> log_meal
-with grams -> get_day_balance. These tools do not give health advice; to ask Mojo Picón for a
-plan or advice, delegate to its A2A agent.
+with grams -> get_day_balance. The shopping list belongs to the user's household (shared with their
+partner, if any): add with food_id from search_food, or free text. These tools do not give health
+advice; to ask Mojo Picón for a plan or advice, delegate to its A2A agent.
 """
 
 
@@ -143,6 +147,28 @@ def build_mcp(
             return await diary.get_day_balance(ctx, store, day)
         except diary.ProfileMissingError as e:
             raise ToolError("the user has no profile yet; it is created in the Mojo Picón app") from e
+
+    @mcp.tool(annotations={"destructiveHint": False})
+    async def add_to_shopping_list(items: list[ShoppingRequest]) -> list[ShoppingLine]:
+        """Add to the household's shopping list: food_id (from search_food) or text, and optionally
+        quantity + unit (g, kg, ml, l, unidad, docena, paquete). Quantities of the same item add up."""
+        try:
+            return await shopping.add_to_list(context(), store, foods, items, datetime.now(UTC), ItemSource.MCP)
+        except (ShoppingError, HouseholdError) as e:
+            raise ToolError(f"not added: {e}") from e
+
+    @mcp.tool(annotations={"readOnlyHint": True})
+    async def get_shopping_list() -> ShoppingListView:
+        """The household's shopping list by supermarket section: what is missing and what is bought."""
+        return await shopping.view(context(), store)
+
+    @mcp.tool(annotations={"destructiveHint": False, "idempotentHint": True})
+    async def check_shopping_item(item_id: str, checked: bool = True) -> ShoppingLine:
+        """Tick an item of the list as bought (or untick it with checked=false), by its id."""
+        try:
+            return await shopping.check(context(), store, item_id, datetime.now(UTC), checked=checked)
+        except (ShoppingError, HouseholdError) as e:
+            raise ToolError(f"not changed: {e}") from e
 
     @mcp.resource("profile://me", mime_type="application/json")
     async def my_profile() -> dict:
