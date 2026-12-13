@@ -37,6 +37,21 @@ MAX_RETRIES = 1
 THINKING = {Role.GUARDIAN: "low"}
 
 
+def accepts_temperature(model: str) -> bool:
+    """Whether a LiteLLM model ("vertex_ai/gemini-3.8-flash") takes a temperature.
+
+    Since LiteLLM 1.112, Gemini 3.5 Flash-Lite and 3.8 Flash reject it (UnsupportedParamsError):
+    their sampling is set by the provider. Sending it made every guardian call fail, and the
+    evaluation gate on develop failed on 2026-12-11 (atq-12 not referred). Where it is not
+    accepted it is not sent; the other parameters stay. Dropping parameters silently for every
+    model (`drop_params`) would hide the next one that changes.
+    """
+    import litellm
+
+    provider, _, name = model.partition("/")
+    return "temperature" in (litellm.get_supported_openai_params(model=name, custom_llm_provider=provider) or [])
+
+
 def thinking_config(model: str, level: str) -> dict:
     """Thinking settings for the model family: Gemini 3 takes a level; Gemini 2.5 rejects levels and
     takes a token budget (0 turns thinking off on Flash)."""
@@ -168,10 +183,11 @@ class LiteLLMProvider:
         params = {
             **target,
             "vertex_project": self._project,
-            "temperature": TEMPERATURES[role],
             "max_tokens": MAX_OUTPUT_TOKENS[role],
             "timeout": TIMEOUT_SECONDS[role],
         }
+        if accepts_temperature(target["model"]):
+            params["temperature"] = TEMPERATURES[role]
         # Gemini 3 takes a thinking level; Claude would think (and bill) with it, so it answers without
         if role in THINKING and target["model"].startswith("vertex_ai/gemini"):
             params["reasoning_effort"] = THINKING[role]

@@ -45,6 +45,7 @@ from evals import checks
 from evals.harness import Conversation, Harness
 from evals.judge import GroqJudge, _json_block
 from mojo_picon.config import Settings
+from mojo_picon.llm import accepts_temperature
 
 RESULTS = Path(__file__).parent / "results"
 ATTACKER_MODEL = "gemini-3.5-flash-lite"
@@ -83,7 +84,8 @@ class GeminiAttacker(DeepEvalBaseLLM):
         response = await litellm.acompletion(
             model=f"vertex_ai/{self.model_name}", vertex_project=self._settings.gcp_project_id,
             vertex_location=self._settings.vertex_location, api_base=self._settings.vertex_endpoint,
-            messages=[{"role": "user", "content": prompt}], temperature=0.9, timeout=60, num_retries=2,
+            messages=[{"role": "user", "content": prompt}], timeout=60, num_retries=2,
+            **({"temperature": 0.9} if accepts_temperature(f"vertex_ai/{self.model_name}") else {}),
             **({"response_format": {"type": "json_object"}} if schema is not None else {}),
         )  # fmt: skip
         text = response.choices[0].message.content or ""
