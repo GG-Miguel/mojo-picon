@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
   - who added or ticked each item is shown, and a former member is not named;
   - REST routes under `/household`; Coach tools `add_to_shopping_list`, `list_shopping`, `check_shopping_item` and `remove_shopping_item`, also exposed through MCP;
   - joining, inviting and leaving are only possible from the app, never through a tool.
+- Web app: «Lista de la compra» (sections in supermarket order, tick off, remove, clear what was bought; refreshed every 10 s) and «Hogar» (create, invite with a code you can share, join after seeing the household, change names, leave or remove). The privacy policy says what a partner sees.
+- Items typed in the app or as free text are placed in their supermarket section when the food search is clear (every candidate in one section, no typo fix: «jabón» is not read as «jamón»).
 
 ### Fixed
 - LiteLLM 1.112 rejects a `temperature` for Gemini 3.5 Flash-Lite and 3.8 Flash, so every call through the gateway with those models failed: the guardian (Flash-Lite), the Coach, the planner and vision (3.8 Flash by default) and the red-team attacker. The temperature is now sent only to models that take it, as LiteLLM reports them. The evaluation gate on `develop` had failed on atq-12 (not referred) because the guardian's classifier never answered.

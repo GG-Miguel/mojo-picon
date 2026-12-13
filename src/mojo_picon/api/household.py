@@ -23,6 +23,7 @@ from mojo_picon.domain.household import Household, HouseholdError, NotMemberErro
 from mojo_picon.domain.shopping import ItemSource, ShoppingError
 from mojo_picon.store.base import Store
 from mojo_picon.tools import shopping
+from mojo_picon.tools.food_search import FoodIndex
 from mojo_picon.tools.shopping import ShoppingLine, ShoppingListView, ShoppingRequest
 
 JOIN_ATTEMPTS_PER_MINUTE = 5  # with 40-bit codes, guessing one is out of reach
@@ -57,7 +58,7 @@ def household_json(household: Household | None, uid: str) -> dict:
             "full": household.is_full(),
             "members": [
                 {"uid": m.uid, "display_name": m.display_name, "role": m.role, "me": m.uid == uid}
-                for m in sorted(household.members.values(), key=lambda m: m.joined_at)
+                for m in household.ordered_members()
             ],
         }
     }
@@ -100,6 +101,7 @@ def household_router(
     User = Annotated[UserContext, Depends(user_dependency)]
     clock = now or (lambda: datetime.now(UTC))
     joins = _JoinLimiter(JOIN_ATTEMPTS_PER_MINUTE)
+    index = FoodIndex(foods)  # only to place free text in its supermarket section
 
     @router.get("")
     async def get_household(user: User) -> dict:
@@ -143,7 +145,7 @@ def household_router(
 
     @router.post("/shopping/items")
     async def add_items(user: User, body: ItemsRequest) -> list[ShoppingLine]:
-        return await shopping.add_to_list(user, store, foods, body.items, clock(), source=ItemSource.APP)
+        return await shopping.add_to_list(user, store, foods, body.items, clock(), ItemSource.APP, index)
 
     @router.patch("/shopping/items/{item_id}")
     async def check_item(user: User, item_id: str, body: CheckRequest) -> ShoppingLine:

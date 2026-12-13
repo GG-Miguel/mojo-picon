@@ -26,6 +26,8 @@ from mojo_picon.domain.shopping import (
     to_amount,
 )
 from mojo_picon.store.base import Store
+from mojo_picon.tools.food_search import STOPWORDS, FoodIndex
+from mojo_picon.tools.foods import normalize
 
 MAX_PER_CALL = 30
 
@@ -56,8 +58,25 @@ class ShoppingListView(BaseModel):
     updated_at: datetime | None = None
 
 
+def section_of(text: str, index: FoodIndex | None) -> str:
+    """The supermarket section of free text («leche» -> lacteos), only when it is clear: every
+    candidate in the same section and no typo correction («jabón» must not become «jamón»).
+    The text stays as typed; nothing is assumed about which food it is."""
+    if index is None:
+        return OTHER_SECTION
+    words = set(normalize(text).split()) - STOPWORDS
+    # Only candidates whose matched name or synonym holds every word typed: this drops typo fixes
+    candidates = [c for c in index.search(text).candidates if words and words <= set(normalize(c.matched).split())]
+    sections = {index.foods[c.food_id].section or OTHER_SECTION for c in candidates}
+    return sections.pop() if len(sections) == 1 else OTHER_SECTION
+
+
 def build_items(
-    requests: list[ShoppingRequest], foods: Mapping[str, Food], now: datetime, source: ItemSource
+    requests: list[ShoppingRequest],
+    foods: Mapping[str, Food],
+    now: datetime,
+    source: ItemSource,
+    index: FoodIndex | None = None,
 ) -> list[ShoppingItem]:
     if not requests:
         raise ShoppingError("no hay nada que añadir")
@@ -71,9 +90,10 @@ def build_items(
                 raise ShoppingError(f"alimento desconocido «{request.food_id}»: búscalo antes con search_food")
             text, section = food.name, food.section or OTHER_SECTION
         else:
-            text, section = clean_name(request.text or "", 80), OTHER_SECTION
+            text = clean_name(request.text or "", 80)
             if not text:
                 raise ShoppingError("cada artículo necesita un alimento o un texto")
+            section = section_of(text, index)
         amounts = {}
         if request.quantity is not None:
             if not request.unit:
@@ -104,8 +124,9 @@ async def add_to_list(
     requests: list[ShoppingRequest],
     now: datetime,
     source: ItemSource = ItemSource.CHAT,
+    index: FoodIndex | None = None,
 ) -> list[ShoppingLine]:
-    items = await store.add_shopping_items(ctx, build_items(requests, foods, now, source), now)
+    items = await store.add_shopping_items(ctx, build_items(requests, foods, now, source, index), now)
     household = await store.get_household(ctx)
     return [_line(item, household) for item in items]
 
@@ -118,7 +139,7 @@ async def view(ctx: UserContext, store: Store) -> ShoppingListView:
         sections.setdefault(item.section, []).append(_line(item, household))
     return ShoppingListView(
         household=household.name if household else None,
-        members=[m.display_name or FORMER_MEMBER for m in household.members.values()] if household else [],
+        members=[m.display_name or FORMER_MEMBER for m in household.ordered_members()] if household else [],
         pending=sum(not i.checked for i in items),
         sections=sections,
         updated_at=max((i.updated_at for i in items), default=None),
