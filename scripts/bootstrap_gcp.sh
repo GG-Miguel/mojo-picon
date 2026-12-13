@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# One-time GCP setup for deploying Mojo Picón from GitLab CI (Infraestructura y CI-CD).
+# One-time GCP setup for deploying Mojo Picón from GitHub Actions (Infraestructura y CI-CD, ADR-26).
 # Idempotent: every step checks or tolerates "already exists", so it can be run again safely.
 #
 # Least privilege (Module 4):
 #   - Cloud Run runs as mojo-run: Firestore, Vertex AI, Firebase Auth read, and only the
 #     Langfuse and Qdrant secrets.
-#   - GitLab CI deploys as gitlab-deploy through Workload Identity Federation (no keys), only
-#     from protected branches of GG-Miguel/mojo-picon. It can deploy new revisions (run.developer)
-#     but not change who can call the service; it writes only to this project's image repository
-#     and to its own Cloud Build bucket.
-#   - The evaluation gate in GitLab CI runs as gitlab-eval, through the same federation and only
-#     from protected branches: it may call Vertex AI and read the Qdrant secret, nothing else.
+#   - GitHub Actions deploys as gitlab-deploy through Workload Identity Federation (no keys), only
+#     from main, develop or a tag of GG-Miguel/mojo-picon. It can deploy new revisions
+#     (run.developer) but not change who can call the service; it writes only to this project's
+#     image repository and to its own Cloud Build bucket.
+#   - The evaluation gate runs as gitlab-eval, through the same federation and the same refs: it
+#     may call Vertex AI and read the Qdrant secret, nothing else.
+#   - The pool and the service accounts keep their GitLab-era names (gitlab, gitlab-deploy,
+#     gitlab-eval): renaming them means new identities and new IAM bindings for no gain. The old
+#     GitLab provider (gitlab-com) is disabled, not deleted; this script no longer creates it.
 #   - Public access (allUsers may call the service; the app checks Firebase tokens) is granted
 #     once here, by the project owner, on a placeholder service that the first CI deploy replaces.
 #
@@ -26,8 +29,9 @@ RUN_SA="mojo-run"
 DEPLOY_SA="gitlab-deploy"
 EVAL_SA="gitlab-eval"
 POOL="gitlab"
-PROVIDER="gitlab-com"
-GITLAB_PROJECT="GG-Miguel/mojo-picon"
+PROVIDER="github-com"
+GITHUB_OWNER="GG-Miguel"
+GITHUB_REPO="GG-Miguel/mojo-picon"
 SECRETS=(langfuse-public-key langfuse-secret-key qdrant-api-key)
 PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello" # Google's sample image
 
@@ -94,9 +98,9 @@ for secret in "${SECRETS[@]}"; do
     --member "serviceAccount:$RUN_SA_EMAIL" --role roles/secretmanager.secretAccessor --quiet >/dev/null
 done
 
-# --- GitLab deploy identity ------------------------------------------------------------
+# --- CI deploy identity ----------------------------------------------------------------
 exists gcloud iam service-accounts describe "$DEPLOY_SA_EMAIL" --project "$PROJECT" ||
-  run gcloud iam service-accounts create "$DEPLOY_SA" --display-name "GitLab CI deploys" --project "$PROJECT"
+  run gcloud iam service-accounts create "$DEPLOY_SA" --display-name "CI deploys (GitHub Actions)" --project "$PROJECT"
 # Project-level: deploy revisions, submit builds, write build logs, use the project's APIs
 for role in roles/run.developer roles/cloudbuild.builds.editor roles/logging.logWriter \
   roles/serviceusage.serviceUsageConsumer; do
@@ -114,23 +118,25 @@ for sa in "$RUN_SA_EMAIL" "$DEPLOY_SA_EMAIL"; do
     --member "serviceAccount:$DEPLOY_SA_EMAIL" --role roles/iam.serviceAccountUser --quiet >/dev/null
 done
 
-# --- Workload Identity Federation for GitLab (protected branches of this project only) ------
+# --- Workload Identity Federation for GitHub Actions (main, develop and tags of this repository) ---
+# attribute.project_path keeps its GitLab-era name; for GitHub it holds the repository (owner/name).
+PROVIDER_NAME="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/providers/$PROVIDER"
 exists gcloud iam workload-identity-pools describe "$POOL" --location global --project "$PROJECT" ||
   run gcloud iam workload-identity-pools create "$POOL" --location global --display-name "GitLab" --project "$PROJECT"
 exists gcloud iam workload-identity-pools providers describe "$PROVIDER" --workload-identity-pool "$POOL" \
   --location global --project "$PROJECT" ||
   run gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" --workload-identity-pool "$POOL" \
-    --location global --project "$PROJECT" --issuer-uri "https://gitlab.com" \
-    --allowed-audiences "https://gitlab.com" \
-    --attribute-mapping "google.subject=assertion.sub,attribute.project_path=assertion.project_path,attribute.ref=assertion.ref,attribute.ref_protected=assertion.ref_protected" \
-    --attribute-condition "assertion.project_path == '$GITLAB_PROJECT' && assertion.ref_protected == 'true'"
+    --location global --project "$PROJECT" --issuer-uri "https://token.actions.githubusercontent.com" \
+    --allowed-audiences "//iam.googleapis.com/$PROVIDER_NAME" \
+    --attribute-mapping "google.subject=assertion.sub,attribute.project_path=assertion.repository,attribute.ref=assertion.ref,attribute.repository_owner=assertion.repository_owner" \
+    --attribute-condition "assertion.repository_owner == '$GITHUB_OWNER' && assertion.repository == '$GITHUB_REPO' && (assertion.ref == 'refs/heads/main' || assertion.ref == 'refs/heads/develop' || assertion.ref_type == 'tag')"
 retry run gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" --project "$PROJECT" \
   --role roles/iam.workloadIdentityUser --quiet >/dev/null \
-  --member "principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.project_path/$GITLAB_PROJECT"
+  --member "principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.project_path/$GITHUB_REPO"
 
-# --- GitLab evaluation identity (CI gate): Vertex AI and the Qdrant secret only ----------------
+# --- CI evaluation identity (gate): Vertex AI and the Qdrant secret only -----------------------
 exists gcloud iam service-accounts describe "$EVAL_SA_EMAIL" --project "$PROJECT" ||
-  run gcloud iam service-accounts create "$EVAL_SA" --display-name "GitLab CI evaluation gate" --project "$PROJECT"
+  run gcloud iam service-accounts create "$EVAL_SA" --display-name "CI evaluation gate (GitHub Actions)" --project "$PROJECT"
 for role in roles/aiplatform.user roles/serviceusage.serviceUsageConsumer; do
   retry run gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$EVAL_SA_EMAIL" \
     --role "$role" --condition None --quiet >/dev/null
@@ -139,7 +145,7 @@ retry run gcloud secrets add-iam-policy-binding qdrant-api-key --project "$PROJE
   --member "serviceAccount:$EVAL_SA_EMAIL" --role roles/secretmanager.secretAccessor --quiet >/dev/null
 retry run gcloud iam service-accounts add-iam-policy-binding "$EVAL_SA_EMAIL" --project "$PROJECT" \
   --role roles/iam.workloadIdentityUser --quiet >/dev/null \
-  --member "principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.project_path/$GITLAB_PROJECT"
+  --member "principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.project_path/$GITHUB_REPO"
 
 # --- Cloud Run service: placeholder + public access, once ---------------------------------
 exists gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" ||
@@ -150,13 +156,16 @@ run gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" --p
 
 cat <<OUT
 
-Done. In GitLab (Settings → CI/CD → Variables; not secrets, can be visible):
+Done. In GitHub (Settings → Secrets and variables → Actions → Variables; not secrets):
   GCP_PROJECT_ID    = $PROJECT
   GCP_REGION        = $REGION
-  GCP_WIF_PROVIDER  = projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/providers/$PROVIDER
+  GCP_WIF_PROVIDER  = $PROVIDER_NAME
   GCP_DEPLOY_SA     = $DEPLOY_SA_EMAIL
   GCP_EVAL_SA       = $EVAL_SA_EMAIL      (evaluation gate; without it the gate job is skipped)
   GCP_BUILD_BUCKET  = $BUILD_BUCKET
+  QDRANT_URL        = <the Qdrant Cloud cluster URL>
+Secrets of the GitHub environment \`production\` (deployments only from main):
+  VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_APP_ID
 
 Before the first deploy, add the Langfuse keys as secret versions (Google Cloud console →
 Security → Secret Manager → ${SECRETS[*]} → New version). Cloud Run cannot start without them.

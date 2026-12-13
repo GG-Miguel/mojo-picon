@@ -44,6 +44,9 @@ class NullTracer:
         return 0
 
 
+MAX_TRACE_PAGES = 1000  # 1M root observations: far above one user's history
+
+
 class LangfuseTracer:
     def __init__(self, environment: str):
         from langfuse import Langfuse
@@ -70,20 +73,33 @@ class LangfuseTracer:
         self._client.create_event(name=name, metadata=metadata)
 
     async def forget_user(self, user_id: str) -> int:
-        """Every trace with this user id, deleted in batches (the traces carry the uid, never the email)."""
-        # All the ids first, page by page: Langfuse deletes asynchronously, so listing again after a
-        # delete could return the same traces and never end.
-        ids: list[str] = []
-        page_number = 1
-        while True:
-            page = await self._client.async_api.trace.list(user_id=user_id, page=page_number, limit=100, fields="core")
-            ids += [t.id for t in page.data]
-            if page_number >= page.meta.total_pages:
-                break
-            page_number += 1
-        for start in range(0, len(ids), 100):
-            await self._client.async_api.trace.delete_multiple(trace_ids=ids[start : start + 100])
-        return len(ids)
+        """Every trace with this user id, deleted in batches (the traces carry the uid, never the email).
+
+        Langfuse 5 removed `trace.list`: the user's traces are found through their root observations
+        (`observations.get_many`, cursor pagination), the read path the Langfuse docs call real time.
+        """
+        return await forget_traces(self._client.async_api, user_id)
+
+
+async def forget_traces(api: Any, user_id: str, page_size: int = 1000, batch: int = 100) -> int:
+    """All the trace ids first, page by page: Langfuse deletes asynchronously, so listing again
+    after a delete could return the same traces and never end. Pages are bounded (Principle 11)."""
+    ids: dict[str, None] = {}  # ordered and without repeats
+    cursor = None
+    for _ in range(MAX_TRACE_PAGES):
+        page = await api.observations.get_many(
+            user_id=user_id, is_root_observation=True, fields="core", limit=page_size, cursor=cursor
+        )
+        ids.update(dict.fromkeys(o.trace_id for o in page.data))
+        cursor = page.meta.cursor
+        if not cursor:
+            break
+    else:
+        raise RuntimeError(f"more than {MAX_TRACE_PAGES} pages of traces for one user; nothing deleted")
+    trace_ids = list(ids)
+    for start in range(0, len(trace_ids), batch):
+        await api.trace.delete_multiple(trace_ids=trace_ids[start : start + batch])
+    return len(trace_ids)
 
 
 def tracer_from_settings(settings) -> Tracer:
