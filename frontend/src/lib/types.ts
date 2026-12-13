@@ -61,3 +61,27 @@ export type Profile = {
   allergens: string[]
   timezone: string
 }
+
+// Household and shopping list (src/mojo_picon/api/household.py, src/mojo_picon/tools/shopping.py)
+
+export type Member = { uid: string; display_name: string; role: 'owner' | 'member'; me: boolean }
+export type Household = { name: string; my_role: 'owner' | 'member'; full: boolean; members: Member[] }
+export type HouseholdState = { household: Household | null }
+export type Invite = { code: string; expires_at: string }
+export type JoinPreview = { name: string; members: string[] }
+
+export type ShoppingLine = {
+  id: string
+  name: string
+  amount: string // computed by the backend («2 l + 1 paquete»)
+  checked: boolean
+  added_by: string
+  checked_by: string | null
+}
+export type ShoppingList = {
+  household: string | null
+  members: string[]
+  pending: number
+  sections: Record<string, ShoppingLine[]>
+  updated_at: string | null
+}

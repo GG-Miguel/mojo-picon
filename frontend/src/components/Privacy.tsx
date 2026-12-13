@@ -24,6 +24,11 @@ export function PrivacyPolicy({ contact }: { contact: string }) {
         metadatos, como la ubicación.
       </p>
       <p>
+        <b>Si compartes un hogar.</b> Tu pareja ve el nombre que elijas para el hogar y la lista de la compra
+        común, con quién añadió o marcó cada cosa. Nunca ve tu perfil, tu diario ni tus conversaciones. Si
+        sales del hogar o borras tu cuenta, tu nombre deja de aparecer en la lista.
+      </p>
+      <p>
         <b>Para qué.</b> Solo para darte el servicio: registrar lo que comes, calcular cifras, proponerte
         comidas y responder tus dudas. No vendemos tus datos ni los usamos para publicidad. Algunos de ellos,
         como las alergias, pueden considerarse datos de salud; por eso te pedimos tu consentimiento expreso,

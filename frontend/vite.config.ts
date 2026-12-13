@@ -8,6 +8,6 @@ const api = process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8080'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    proxy: Object.fromEntries(['/chat', '/day', '/me', '/health'].map((path) => [path, api])),
+    proxy: Object.fromEntries(['/chat', '/day', '/me', '/health', '/household'].map((path) => [path, api])),
   },
 })

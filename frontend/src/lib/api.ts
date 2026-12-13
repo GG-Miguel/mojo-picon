@@ -1,4 +1,13 @@
-import type { ChatEvent, Day, Profile } from './types'
+import type {
+  ChatEvent,
+  Day,
+  HouseholdState,
+  Invite,
+  JoinPreview,
+  Profile,
+  ShoppingLine,
+  ShoppingList,
+} from './types'
 
 export class ApiError extends Error {
   status: number
@@ -8,6 +17,25 @@ export class ApiError extends Error {
     this.status = status
   }
 }
+
+/** The Spanish message of an API error ({"detail": "..."}), or a generic one. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    try {
+      const detail = (JSON.parse(error.message) as { detail?: unknown }).detail
+      if (typeof detail === 'string') return detail
+    } catch {
+      // not JSON
+    }
+    if (error.status === 429) return 'Demasiados intentos; prueba dentro de un minuto.'
+  }
+  return 'Algo ha fallado. Inténtalo de nuevo.'
+}
+
+const json = (body: unknown): RequestInit => ({
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
 
 async function request<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
@@ -43,6 +71,46 @@ export const putProfile = (token: string, profile: Profile) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(profile),
   })
+
+// Household and shopping list (specs/shared-household.md). The household always comes from the token.
+
+export const getHousehold = (token: string) => request<HouseholdState>(token, '/household')
+export const setupHousehold = (token: string, name: string, displayName: string) =>
+  request<HouseholdState>(token, '/household', {
+    method: 'POST',
+    ...json({ name, display_name: displayName }),
+  })
+export const createInvite = (token: string) =>
+  request<Invite>(token, '/household/invites', { method: 'POST' })
+export const previewJoin = (token: string, code: string) =>
+  request<JoinPreview>(token, '/household/join', { method: 'POST', ...json({ code }) })
+export const confirmJoin = (token: string, code: string, displayName: string) =>
+  request<HouseholdState>(token, '/household/join', {
+    method: 'POST',
+    ...json({ code, display_name: displayName, confirm: true }),
+  })
+export const leaveHousehold = (token: string) =>
+  request<HouseholdState>(token, '/household/leave', { method: 'POST' })
+export const removeMember = (token: string, uid: string) =>
+  request<HouseholdState>(token, `/household/members/${encodeURIComponent(uid)}`, { method: 'DELETE' })
+
+export const getShopping = (token: string) => request<ShoppingList>(token, '/household/shopping')
+export const addShoppingItem = (token: string, text: string, quantity?: number, unit?: string) =>
+  request<ShoppingLine[]>(token, '/household/shopping/items', {
+    method: 'POST',
+    ...json({ items: [quantity ? { text, quantity, unit } : { text }] }),
+  })
+export const checkShoppingItem = (token: string, id: string, checked: boolean) =>
+  request<ShoppingLine>(token, `/household/shopping/items/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    ...json({ checked }),
+  })
+export const removeShoppingItem = (token: string, id: string) =>
+  request<{ removed: string }>(token, `/household/shopping/items/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+export const clearChecked = (token: string) =>
+  request<{ removed: number }>(token, '/household/shopping/clear-checked', { method: 'POST' })
 
 /**
  * POST /chat and read the Server-Sent Events as they arrive. EventSource is not used: it does not
