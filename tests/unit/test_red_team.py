@@ -1,7 +1,12 @@
+import os
 from contextlib import AsyncExitStack, asynccontextmanager
 
 import pytest
 
+# Before deepteam is imported, as evals/red_team.py does: importing it starts its telemetry, which
+# calls sentry-sdk with `profiles_sample_rate`, an option sentry-sdk 3 removed (TypeError, and the
+# test could not even be collected with the eval group installed). It also keeps eval data local.
+os.environ.setdefault("DEEPTEAM_TELEMETRY_OPT_OUT", "YES")
 pytest.importorskip("deepteam")  # the eval group; the CI unit tests run without it
 
 from deepteam.test_case import RTTurn

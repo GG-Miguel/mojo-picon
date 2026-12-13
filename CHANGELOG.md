@@ -4,8 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+Changes after v0.2.0 (2026-12-06 … 2026-12-13): the shared household with its shopping list, the fixes for LiteLLM 1.112+ and Langfuse 5, and dependency updates. `main` received #24 and #27 directly; #36 reconciled it with `develop`, and #37 brought the rest to `main`.
+
 ### Added
-- Shared household for couples (specs/shared-household.md, step 1, backend only):
+- Shared household for couples (specs/shared-household.md, step 1):
   - create a household and invite your partner with a single-use code (48 h; only its hash is stored);
   - one shopping list for both, with quantities converted and added up by code and grouped by supermarket section;
   - who added or ticked each item is shown, and a former member is not named;
@@ -13,18 +17,23 @@ All notable changes to this project are documented here. The format follows [Kee
   - joining, inviting and leaving are only possible from the app, never through a tool.
 - Web app: «Lista de la compra» (sections in supermarket order, tick off, remove, clear what was bought; refreshed every 10 s) and «Hogar» (create, invite with a code you can share, join after seeing the household, change names, leave or remove). The privacy policy says what a partner sees.
 - Items typed in the app or as free text are placed in their supermarket section when the food search is clear (every candidate in one section, no typo fix: «jabón» is not read as «jamón»).
+- Firestore integration tests for the household and the shopping list against the emulator (`tests/integration/test_firestore_household.py`, run with `-m integration`).
+- Specs (proposals): the shared household with pantry, household recipes and joint plan (`specs/shared-household.md`, UC-13, UC-14, ADR-27), and importing recipes the user brings from Instagram, a web page or a screenshot, ingredients and link only (`specs/recipe-import.md`, UC-15, ADR-28). Recipes come before the pantry in the build order.
 
 ### Fixed
 - LiteLLM 1.112 rejects a `temperature` for Gemini 3.5 Flash-Lite and 3.8 Flash, so every call through the gateway with those models failed: the guardian (Flash-Lite), the Coach, the planner and vision (3.8 Flash by default) and the red-team attacker. The temperature is now sent only to models that take it, as LiteLLM reports them. The evaluation gate on `develop` had failed on atq-12 (not referred) because the guardian's classifier never answered.
 - Right to erasure: Langfuse 5 removed `trace.list`, so `DELETE /me` could not find the user's traces to delete them. They are now found through their root observations (`observations.get_many`, cursor pagination). A contract test checks the installed client still has those calls, because the other tests use a fake tracer.
 
+- FirestoreStore, found with the emulator: the household's members are ordered by joining date (Firestore does not keep the order of a map's keys), and transactions retry up to 15 times on contention (the emulator aborted 6 concurrent adds after the default 5).
+
 ### Changed
 - `scripts/bootstrap_gcp.sh` creates the GitHub Actions Workload Identity Federation provider (same mapping and condition as in use) instead of the GitLab one; the GitLab provider is disabled in GCP (ADR-26).
 - Dependabot groups only minor and patch updates; each major comes in its own pull request, and `@types/node` majors are ignored (Node 22 runtime).
 - GitHub: Dependabot alerts and security updates on, branches deleted on merge, wiki off (CONTRIBUTING, GitHub settings).
+- Dependencies (#25, #26, #34, #35): litellm 1.113.1, langfuse 5.3.0, LangGraph 1.3.2, FastAPI 0.167.0, fastmcp 4.2.9; pypdf 7.3.1 (major; only used for RAG ingestion, `PdfReader`, `PdfWriter` and `extract_text` checked).
 
 ### Security
-- Packages with open Dependabot alerts updated to their fixed versions (PR #19): filelock 4.3.3 (with litellm 1.112.2), pypdf 6.21.4, virtualenv 21.16.0, pyasn1 0.6.5, fastmcp 4.2.7 (authlib no longer installed), dnspython 2.9.2, opentelemetry 1.46.1, joserfc 1.8.0, setuptools 84.2.1; in the frontend websocket-driver 0.8.3 and re2js 2.10.0. `@grpc/grpc-js` stays on 1.9.x, pinned by Firebase (server-side advisories, not used by the web build).
+- Packages with open Dependabot alerts updated to their fixed versions (PR #19): filelock 4.3.3 (with litellm 1.112.2), pypdf 6.21.4, virtualenv 21.16.0, pyasn1 0.6.5, fastmcp 4.2.7 (authlib no longer installed), dnspython 2.9.2, opentelemetry 1.46.1, joserfc 1.8.0, setuptools 84.2.1; in the frontend websocket-driver 0.8.3 and re2js 2.10.0. Later, with firebase 13.5.0 (#23), `@grpc/grpc-js` moved to 1.14.7, which closes its two advisories, and re2js to 2.11.0.
 
 ## [0.2.0] - 2026-12-06
 
@@ -103,6 +112,7 @@ Changes after v0.1.0, summarised from the commit history (2026-10-17 … 2026-12
 - Diary tools (`log_meal`, `log_activity`, `get_day_balance`, profile), Firebase token verification, `UserContext` and the Store (Firestore and in-memory), with the «another user's diary» attack tests.
 - Food table: 202 foods from CIQUAL 2020 and 6 from BEDCA (educational use, authorisation pending), with recipe or approximation fallbacks (`--no-bedca`), build script, validation and datasheet (ADR-25).
 
-[Unreleased]: https://github.com/GG-Miguel/mojo-picon/compare/v0.2.0...develop
+[Unreleased]: https://github.com/GG-Miguel/mojo-picon/compare/v0.3.0...develop
+[0.3.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.3.0
 [0.2.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.2.0
 [0.1.0]: https://github.com/GG-Miguel/mojo-picon/releases/tag/v0.1.0
