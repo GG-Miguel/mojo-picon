@@ -18,8 +18,9 @@ from mojo_picon.domain.household import (
 from mojo_picon.domain.shopping import MAX_ITEMS, ShoppingError, Unit, format_amounts, item_id, to_amount
 from mojo_picon.store import InMemoryStore
 from mojo_picon.tools import shopping
+from mojo_picon.tools.food_search import FoodIndex
 from mojo_picon.tools.foods import load_foods
-from mojo_picon.tools.shopping import ShoppingRequest
+from mojo_picon.tools.shopping import ShoppingRequest, section_of
 
 FOODS = load_foods()
 MIGUEL = UserContext(uid="miguel")
@@ -230,3 +231,13 @@ async def test_a_non_member_has_no_list():
     assert (await shopping.view(OTHER, store)).sections == {}
     with pytest.raises(NotMemberError):
         await store.clear_checked(OTHER)
+
+
+def test_free_text_gets_a_section_only_when_it_is_clear():
+    index = FoodIndex(FOODS)
+    assert section_of("leche", index) == "lacteos"  # three milks, all in lácteos
+    assert section_of("Huevos", index) == "huevos"
+    assert section_of("tomates", index) == "fruteria"
+    assert section_of("jabón", index) == "otros"  # a typo of «jamón» for the search: not used
+    assert section_of("papel de cocina", index) == "otros"
+    assert section_of("leche", None) == "otros"
