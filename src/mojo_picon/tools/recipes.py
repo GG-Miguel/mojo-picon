@@ -5,20 +5,27 @@ nutrients per 100 g and its allergens come from the ingredients in the food tabl
 writes a number for a recipe, as with any other food (Principles #1). As a Food, a recipe works with
 search, logging, allergen checks and the number checker unchanged; `serving_g` lets the user log
 «una ración». The library (data/recipes.yaml) is shared; a user's own recipes are stored with their
-products (category «mis_recetas»), only after the user has confirmed the ingredients.
+products (category «mis_recetas»), only after the user has confirmed the ingredients. Household recipes
+(«recetas de casa», specs/shared-household.md) are stored as ingredients and servings, and turned into
+a Food here each time they are read.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import dataclass
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, Field
 
+from mojo_picon.auth.context import UserContext
 from mojo_picon.domain import Allergen, Food, Nutrients
+from mojo_picon.domain.household_recipe import HOUSEHOLD_PREFIX, HouseholdRecipe
+from mojo_picon.store.base import Store
 
 DEFAULT_RECIPES = Path(__file__).resolve().parents[3] / "data" / "recipes.yaml"
 MAX_INGREDIENTS = 20
@@ -27,6 +34,7 @@ MAX_RECIPE_G = 5000  # a whole recipe for a family; above this the grams are not
 USER_PREFIX = "mireceta_"
 CATEGORY = "recetas"
 USER_CATEGORY = "mis_recetas"
+HOUSEHOLD_CATEGORY = "recetas_casa"
 
 
 class RecipeError(ValueError):
@@ -93,18 +101,72 @@ def load_recipes(foods: dict[str, Food], path: Path = DEFAULT_RECIPES) -> dict[s
     return out
 
 
-def user_recipe_id(name: str) -> str:
+def _slug(name: str) -> str:
     plain = unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "_", plain).strip("_")[:40]
     if not slug:
         raise RecipeError("la receta necesita un nombre")
-    return USER_PREFIX + slug
+    return slug
+
+
+def user_recipe_id(name: str) -> str:
+    return USER_PREFIX + _slug(name)
 
 
 def build_user_recipe(name: str, servings: int, ingredients: dict[str, float], foods: dict[str, Food]) -> Food:
-    """A user's own recipe as a Food, ready to store with their products."""
-    return to_food(user_recipe_id(name), name, servings, ingredients, foods, category=USER_CATEGORY,
+    """A user's own recipe as a Food, ready to store with their products. It keeps its ingredients."""
+    food = to_food(user_recipe_id(name), name, servings, ingredients, foods, category=USER_CATEGORY,
                    source="receta del usuario (ingredientes de la tabla)")  # fmt: skip
+    return food.model_copy(update={"ingredients": tuple(ingredients.items())})
+
+
+def build_household_recipe(
+    name: str, servings: int, ingredients: dict[str, float], foods: dict[str, Food], now: datetime
+) -> HouseholdRecipe:
+    """A household recipe, checked against the table as any recipe (the store sets who added it)."""
+    food = to_food(HOUSEHOLD_PREFIX + _slug(name), name, servings, ingredients, foods)
+    return HouseholdRecipe(id=food.id, name=food.name, servings=servings, ingredients=dict(ingredients),
+                           added_by=None, added_at=now)  # fmt: skip
+
+
+def household_food(recipe: HouseholdRecipe, foods: dict[str, Food]) -> Food | None:
+    """A household recipe as a Food, computed now from the table; None if an ingredient left the table."""
+    try:
+        return to_food(recipe.id, recipe.name, recipe.servings, recipe.ingredients, foods,
+                       category=HOUSEHOLD_CATEGORY, source="receta de casa (ingredientes de la tabla)")  # fmt: skip
+    except RecipeError:
+        return None
+
+
+@dataclass(frozen=True)
+class CatalogEntry:
+    """One recipe the user can see: where it comes from, its Food, and what only some kinds have."""
+
+    kind: str  # "biblioteca" | "mia" | "casa"
+    food: Food
+    servings: int | None
+    ingredients: dict[str, float]  # grams of the whole recipe; {} for an old personal recipe
+    steps: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
+    household: HouseholdRecipe | None = None
+
+
+async def recipe_catalog(user: UserContext, store: Store, foods: dict[str, Food]) -> list[CatalogEntry]:
+    """The library, the user's own recipes and their household's, as the agent and the app see them."""
+    entries = [
+        CatalogEntry("biblioteca", food, rec.raciones, dict(rec.ingredientes), tuple(rec.pasos), tuple(rec.etiquetas))
+        for rec, food in load_recipes(foods).values()
+    ]
+    for product in await store.get_products(user):
+        if product.category == USER_CATEGORY:
+            servings = round(product.max_portion_g / product.serving_g) if product.serving_g else None
+            entries.append(CatalogEntry("mia", product, servings, dict(product.ingredients), tags=("mis recetas",)))
+    for recipe in await store.list_household_recipes(user):
+        food = household_food(recipe, foods)
+        if food is not None:
+            entries.append(CatalogEntry("casa", food, recipe.servings, dict(recipe.ingredients),
+                                        tags=("de casa",), household=recipe))  # fmt: skip
+    return entries
 
 
 def matching(recipes: list[tuple[str, str, list[str]]], query: str) -> list[str]:

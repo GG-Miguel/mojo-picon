@@ -64,6 +64,8 @@ class Food(BaseModel):
     synonyms: tuple[str, ...] = ()
     source: str = ""  # e.g. "CIQUAL 2020", "recipe", "approximation of bacalao"
     serving_g: float | None = Field(default=None, gt=0)  # one serving of a recipe (Mis recetas), for «una ración»
+    # a user's own recipe keeps its ingredients (food_id, grams of the whole recipe), so it can be shared
+    ingredients: tuple[tuple[str, float], ...] = ()
 
     def nutrients_for(self, grams: float) -> Nutrients:
         return self.per_100g.scaled(grams / 100)

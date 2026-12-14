@@ -16,6 +16,7 @@ from mojo_picon.domain.consent import Consent
 from mojo_picon.domain.diary import DiaryEntry, Session
 from mojo_picon.domain.food import Food
 from mojo_picon.domain.household import Household, Invite
+from mojo_picon.domain.household_recipe import HouseholdRecipe
 from mojo_picon.domain.shopping import ShoppingItem
 
 
@@ -91,3 +92,15 @@ class Store(Protocol):
     async def remove_shopping_item(self, ctx: UserContext, item_id: str) -> None: ...
 
     async def clear_checked(self, ctx: UserContext) -> int: ...
+
+    async def list_household_recipes(self, ctx: UserContext) -> list[HouseholdRecipe]:
+        """The recipes of the user's household; [] without one."""
+        ...
+
+    async def save_household_recipe(self, ctx: UserContext, recipe: HouseholdRecipe, now: datetime) -> HouseholdRecipe:
+        """Saved as added by the user (a household of one is created if needed, as for the list)."""
+        ...
+
+    async def delete_household_recipe(self, ctx: UserContext, recipe_id: str) -> None:
+        """Only the member who added it, or the owner (HouseholdError otherwise)."""
+        ...

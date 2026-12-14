@@ -9,6 +9,7 @@ Layout (specs: data model):
     users/{uid}/household/current          {household_id}: the user's household (specs/shared-household.md)
     households/{hid}                        name, created_at, created_by, members {uid: member}
     households/{hid}/items/{item_id}        the shopping list
+    households/{hid}/recipes/{recipe_id}    household recipes: ingredients and servings, never numbers
     household_invites/{code_hash}           single-use invitations (only the hash of the code)
 """
 
@@ -37,6 +38,7 @@ from mojo_picon.domain.household import (
     new_household,
     require_member,
 )
+from mojo_picon.domain.household_recipe import HouseholdRecipe, check_delete, check_save
 from mojo_picon.domain.profile import MAX_WEEKLY_GAIN_KG
 from mojo_picon.domain.shopping import MAX_ITEMS, ItemSource, ShoppingError, ShoppingItem, merge
 
@@ -142,6 +144,10 @@ class FirestoreStore:
         stream = self._household(household_id).collection("items").stream(transaction=transaction)
         return [ShoppingItem.model_validate(s.to_dict()) async for s in stream]
 
+    async def _all_recipes(self, household_id: str, transaction=None) -> list[HouseholdRecipe]:
+        stream = self._household(household_id).collection("recipes").stream(transaction=transaction)
+        return [HouseholdRecipe.model_validate(s.to_dict()) async for s in stream]
+
     async def _run(self, work):
         """A transaction retried on contention. Both members adding at once is normal, and the
         Firestore emulator aborted 6 concurrent adds after the default 5 attempts (2026-12-13)."""
@@ -246,12 +252,14 @@ class FirestoreStore:
                 return None, None
             # All reads (household, items) happen before any write, as Firestore transactions require
             items = await self._all_items(household.id, transaction)
+            recipes = await self._all_recipes(household.id, transaction)
             remaining = household.without(ctx.uid)
             transaction.delete(self._pointer(ctx.uid))
             if not remaining.members:
                 return household.id, None
             transaction.set(self._household(household.id), _household_data(remaining))
             _scrub(transaction, self._household(household.id).collection("items"), items, ctx.uid)
+            _scrub_recipes(transaction, self._household(household.id).collection("recipes"), recipes, ctx.uid)
             return None, remaining
 
         deleted, _ = await self._run(work)
@@ -266,10 +274,12 @@ class FirestoreStore:
             if member_uid == ctx.uid or not household.is_member(member_uid):
                 raise HouseholdError("esa persona no es otro miembro de tu hogar")
             items = await self._all_items(household.id, transaction)
+            recipes = await self._all_recipes(household.id, transaction)
             remaining = household.without(member_uid)
             transaction.delete(self._pointer(member_uid))
             transaction.set(self._household(household.id), _household_data(remaining))
             _scrub(transaction, self._household(household.id).collection("items"), items, member_uid)
+            _scrub_recipes(transaction, self._household(household.id).collection("recipes"), recipes, member_uid)
             return remaining
 
         return await self._run(work)
@@ -346,6 +356,43 @@ class FirestoreStore:
 
         return await self._run(work)
 
+    async def list_household_recipes(self, ctx: UserContext) -> list[HouseholdRecipe]:
+        household = await self.get_household(ctx)
+        if household is None:
+            return []
+        return sorted(await self._all_recipes(household.id), key=lambda r: r.name.lower())
+
+    async def save_household_recipe(self, ctx: UserContext, recipe: HouseholdRecipe, now: datetime) -> HouseholdRecipe:
+        async def work(transaction):
+            household = await self._read_current(ctx.uid, transaction)
+            created = household is None
+            if created:
+                household = new_household(ctx.uid, "", "", now)
+            household = require_member(household, ctx.uid)
+            existing = {} if created else {r.id: r for r in await self._all_recipes(household.id, transaction)}
+            check_save(household, existing, recipe, ctx.uid)
+            if created:
+                transaction.set(self._household(household.id), _household_data(household))
+                transaction.set(self._pointer(ctx.uid), {"household_id": household.id})
+            saved = recipe.model_copy(update={"added_by": ctx.uid, "added_at": now})
+            transaction.set(
+                self._household(household.id).collection("recipes").document(saved.id), saved.model_dump(mode="json")
+            )
+            return saved
+
+        return await self._run(work)
+
+    async def delete_household_recipe(self, ctx: UserContext, recipe_id: str) -> None:
+        async def work(transaction):
+            household = require_member(await self._read_current(ctx.uid, transaction), ctx.uid)
+            ref = self._household(household.id).collection("recipes").document(recipe_id)
+            snapshot = await ref.get(transaction=transaction)
+            recipe = HouseholdRecipe.model_validate(snapshot.to_dict()) if snapshot.exists else None
+            check_delete(household, recipe, ctx.uid)
+            transaction.delete(ref)
+
+        await self._run(work)
+
 
 TRANSACTION_ATTEMPTS = 15
 
@@ -368,3 +415,10 @@ def _scrub(transaction, items_ref, items: list[ShoppingItem], uid: str) -> None:
             update["checked_by"] = None
         if update:
             transaction.update(items_ref.document(item.id), update)
+
+
+def _scrub_recipes(transaction, recipes_ref, recipes: list[HouseholdRecipe], uid: str) -> None:
+    """The recipes a leaving member added stay in the household, as «antiguo miembro»."""
+    for recipe in recipes:
+        if recipe.added_by == uid:
+            transaction.update(recipes_ref.document(recipe.id), {"added_by": None})
