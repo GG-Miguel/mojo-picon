@@ -31,7 +31,15 @@ from mojo_picon.tools.food_search import get_nutrients as compute_nutrients
 from mojo_picon.tools.measures import measure_label, measure_options, to_grams
 from mojo_picon.tools.products import MAX_PRODUCTS, ProductError, matching
 from mojo_picon.tools.products import save_product as store_product
-from mojo_picon.tools.recipes import USER_CATEGORY, RecipeError, build_user_recipe, load_recipes
+from mojo_picon.tools.recipes import (
+    USER_CATEGORY,
+    RecipeError,
+    build_household_recipe,
+    build_user_recipe,
+    household_food,
+    load_recipes,
+    recipe_catalog,
+)
 from mojo_picon.tools.recipes import matching as matching_recipes
 from mojo_picon.tools.shopping import ShoppingRequest
 
@@ -46,9 +54,16 @@ def _json(value: object) -> str:
 
 
 async def _foods(ctx) -> dict:
-    """The food table, the recipe library and the user's own products and recipes, for this turn."""
+    """The food table, the recipe library, the user's own products and recipes, and their household's
+    recipes, for this turn."""
     library = {food.id: food for _, food in load_recipes(ctx.foods).values()}
-    return {**ctx.foods, **library, **{p.id: p for p in await ctx.store.get_products(ctx.user)}}
+    household = [household_food(r, ctx.foods) for r in await ctx.store.list_household_recipes(ctx.user)]
+    return {
+        **ctx.foods,
+        **library,
+        **{f.id: f for f in household if f is not None},
+        **{p.id: p for p in await ctx.store.get_products(ctx.user)},
+    }
 
 
 @tool
@@ -234,7 +249,8 @@ async def search_guides(query: str, runtime: ToolRuntime) -> Command | str:
 
 
 def _recipe_card(food, recipe, foods: dict, allergens: frozenset) -> dict:
-    """A recipe for the model: one serving's nutrients (computed by code), allergens, ingredients and steps."""
+    """A recipe for the model: one serving's nutrients (computed by code), allergens, ingredients and steps.
+    `recipe` is a library Recipe or a CatalogEntry (own and household recipes)."""
     serving = food.serving_g
     card = {
         "food_id": food.id,
@@ -247,35 +263,47 @@ def _recipe_card(food, recipe, foods: dict, allergens: frozenset) -> dict:
         "alergenos": sorted(a.value for a in food.allergens),
         "alergenos_del_usuario": sorted(a.value for a in food.allergens & allergens),
     }
-    if recipe is not None:
+    if recipe is not None and hasattr(recipe, "raciones"):
         card["raciones"] = recipe.raciones
         card["ingredientes_por_racion"] = {
             foods[f].name: round(g / recipe.raciones) for f, g in recipe.ingredientes.items()
         }
         card["pasos"] = recipe.pasos
         card["etiquetas"] = recipe.etiquetas
+    elif recipe is not None and recipe.servings and recipe.ingredients:
+        card["raciones"] = recipe.servings
+        card["ingredientes_por_racion"] = {
+            foods[f].name: round(g / recipe.servings) for f, g in recipe.ingredients.items() if f in foods
+        }
+        card["etiquetas"] = list(recipe.tags)
     return card
 
 
 @tool
 async def search_recipes(runtime: ToolRuntime, query: str = "") -> str:
-    """Recetas de la biblioteca (platos españoles sencillos y altos en proteína) y las guardadas por el
-    usuario. `query` filtra por nombre o etiqueta (p. ej. «cena», «legumbres», «pescado», «desayuno»);
-    vacío, las primeras. Cada receta trae los nutrientes de una ración calculados por código y sus
-    alérgenos (`alergenos_del_usuario` = los de su perfil: no la propongas). Para registrar una ración,
-    usa log_meal con su `food_id`, `measure`: "racion" y `count`."""
+    """Recetas de la biblioteca (platos españoles sencillos y altos en proteína), las guardadas por el
+    usuario («mis recetas») y las de su hogar («de casa», compartidas con su pareja). `query` filtra por
+    nombre o etiqueta (p. ej. «cena», «legumbres», «pescado», «de casa»); vacío, las primeras. Cada receta
+    trae los nutrientes de una ración calculados por código y sus alérgenos (`alergenos_del_usuario` = los
+    de su perfil: no la propongas). Para registrar una ración, usa log_meal con su `food_id`,
+    `measure`: "racion" y `count`. Para la lista de la compra, sus ingredientes con add_to_shopping_list."""
     ctx = runtime.context
     library = load_recipes(ctx.foods)
-    own = [p for p in await ctx.store.get_products(ctx.user) if p.category == USER_CATEGORY]
-    index = [(rid, rec.nombre, rec.etiquetas) for rid, (rec, _) in library.items()]
-    index += [(p.id, p.name, ["mis recetas"]) for p in own]
+    catalog = await recipe_catalog(ctx.user, ctx.store, ctx.foods)
+    entries = {e.food.id: e for e in catalog}
+    index = [(e.food.id, e.food.name, list(e.tags)) for e in catalog]
     ids = matching_recipes(index, query) if query.strip() else [rid for rid, _, _ in index]
     foods = await _foods(ctx)
     allergens = ctx.profile.allergens if ctx.profile else frozenset()
+    household = await ctx.store.get_household(ctx.user)
     cards = []
     for rid in ids[:MAX_RECIPES_SHOWN]:
-        recipe = library[rid][0] if rid in library else None
-        cards.append(_recipe_card(foods[rid], recipe, foods, allergens))
+        entry = entries[rid]
+        card = _recipe_card(entry.food, library[rid][0] if rid in library else entry, foods, allergens)
+        if entry.household is not None and household is not None:
+            author = household.members.get(entry.household.added_by or "")
+            card["añadida_por"] = author.display_name if author else "antiguo miembro"
+        cards.append(card)
     return _json({"recetas": cards, "total": len(ids)})
 
 
@@ -304,6 +332,50 @@ async def save_recipe(name: str, servings: int, ingredients: list[RecipeIngredie
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+@tool
+async def save_household_recipe(
+    name: str, servings: int, ingredients: list[RecipeIngredient], runtime: ToolRuntime
+) -> str:
+    """Guarda una receta en las «recetas de casa», que ve también su pareja, SOLO después de que el
+    usuario haya confirmado el nombre, los ingredientes con sus gramos (de la receta entera) y las
+    raciones. Busca antes cada ingrediente con search_food. Para compartir una receta propia que ya está
+    en «mis recetas», usa share_recipe_with_household. Los nutrientes y alérgenos los calcula el código."""
+    ctx = runtime.context
+    try:
+        recipe = build_household_recipe(name, servings, {i.food_id: i.grams for i in ingredients}, ctx.foods, _now())
+        saved = await ctx.store.save_household_recipe(ctx.user, recipe, _now())
+    except (RecipeError, HouseholdError) as e:
+        return _json({"error": str(e)})
+    return _json({"guardada_en_casa": await _household_card(ctx, saved)})
+
+
+@tool
+async def share_recipe_with_household(food_id: str, runtime: ToolRuntime) -> str:
+    """Comparte con el hogar una copia de una receta de «mis recetas» (su `food_id` de search_recipes),
+    SOLO después de que el usuario lo haya confirmado. La suya sigue siendo privada."""
+    ctx = runtime.context
+    own = {p.id: p for p in await ctx.store.get_products(ctx.user) if p.category == USER_CATEGORY}
+    product = own.get(food_id)
+    if product is None:
+        return _json({"error": "esa receta no está en «mis recetas»"})
+    if not product.ingredients or not product.serving_g:
+        return _json({"error": "esta receta se guardó sin ingredientes: vuelve a guardarla para compartirla"})
+    servings = round(product.max_portion_g / product.serving_g)
+    try:
+        recipe = build_household_recipe(product.name, servings, dict(product.ingredients), ctx.foods, _now())
+        saved = await ctx.store.save_household_recipe(ctx.user, recipe, _now())
+    except (RecipeError, HouseholdError) as e:
+        return _json({"error": str(e)})
+    return _json({"compartida_con_casa": await _household_card(ctx, saved)})
+
+
+async def _household_card(ctx, recipe) -> dict:
+    food = household_food(recipe, ctx.foods)
+    allergens = ctx.profile.allergens if ctx.profile else frozenset()
+    entry = next(e for e in await recipe_catalog(ctx.user, ctx.store, ctx.foods) if e.food.id == recipe.id)
+    return _recipe_card(food, entry, ctx.foods, allergens)
 
 
 @tool
@@ -365,6 +437,8 @@ COACH_TOOLS = [
     save_product,
     search_recipes,
     save_recipe,
+    save_household_recipe,
+    share_recipe_with_household,
     list_activities,
     log_activity,
     get_day_balance,
