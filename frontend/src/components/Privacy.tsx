@@ -68,7 +68,7 @@ export function ConsentScreen({
   const [busy, setBusy] = useState(false)
   return (
     <div className="flex h-full flex-col items-center overflow-y-auto bg-stone-50 p-6">
-      <div className="max-w-md animate-rise space-y-4 rounded-3xl border border-stone-200/70 bg-white p-6">
+      <div className="max-w-md animate-rise space-y-4 rounded-3xl border border-stone-200/70 bg-surface p-6">
         <h1 className="text-2xl font-bold text-picon">Antes de empezar</h1>
         <ul className="list-disc space-y-2 pl-5 text-left text-sm text-stone-700">
           <li>Mojo es una inteligencia artificial, no un dietista ni un profesional sanitario.</li>
@@ -139,13 +139,13 @@ export function PrivacyDialog({
   const [error, setError] = useState('')
   return (
     <div className="fixed inset-0 z-20 animate-fade overflow-y-auto bg-stone-900/40 p-4 backdrop-blur-sm">
-      <div className="mx-auto max-w-md animate-sheet space-y-4 rounded-3xl bg-white p-6 shadow-xl">
+      <div className="mx-auto max-w-md animate-sheet space-y-4 rounded-3xl bg-surface p-6 shadow-xl">
         <PrivacyPolicy contact={contact} />
         <div className="border-t border-stone-200 pt-4">
           {!confirming ? (
             <button
               onClick={() => setConfirming(true)}
-              className="text-sm font-medium text-red-700 underline"
+              className="text-sm font-medium text-picon-dark underline"
             >
               Borrar mi cuenta
             </button>
@@ -173,7 +173,7 @@ export function PrivacyDialog({
               >
                 Borrar definitivamente
               </button>
-              {error && <p className="text-red-700">{error}</p>}
+              {error && <p className="text-picon-dark">{error}</p>}
             </div>
           )}
         </div>

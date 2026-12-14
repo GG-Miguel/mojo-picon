@@ -14,7 +14,7 @@ import type { Household as H, Invite, JoinPreview } from '../lib/types'
 const field = 'w-full rounded-xl border border-stone-200 px-3 py-2.5'
 const primary =
   'rounded-xl bg-picon px-5 py-2.5 font-medium text-white hover:bg-picon-dark disabled:bg-stone-200 disabled:text-stone-400'
-const card = 'space-y-3 rounded-3xl border border-stone-200/70 bg-white p-5'
+const card = 'space-y-3 rounded-3xl border border-stone-200/70 bg-surface p-5'
 
 /**
  * Create the household, invite the partner with a code, join with one, see and manage the members

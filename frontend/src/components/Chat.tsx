@@ -125,7 +125,7 @@ export function Chat({
                     key={s}
                     onClick={() => send(undefined, s)}
                     disabled={busy}
-                    className="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm text-stone-700 hover:border-picon/40 hover:text-picon"
+                    className="rounded-full border border-stone-200 bg-surface px-4 py-2 text-sm text-stone-700 hover:border-picon/40 hover:text-picon"
                   >
                     {s}
                   </button>
@@ -143,7 +143,7 @@ export function Chat({
               </div>
               {turn.steps.length > 0 && <Steps steps={turn.steps} done={turn.answer !== undefined} />}
               {turn.answer !== undefined && (
-                <div className="max-w-[92%] animate-rise rounded-3xl rounded-bl-md border border-stone-200/70 bg-white px-4 py-3 leading-relaxed">
+                <div className="max-w-[92%] animate-rise rounded-3xl rounded-bl-md border border-stone-200/70 bg-surface px-4 py-3 leading-relaxed">
                   <RichText text={turn.answer} />
                   {turn.sources && turn.sources.length > 0 && <Sources sources={turn.sources} />}
                   {turn.trace && (
@@ -173,7 +173,7 @@ export function Chat({
       <div className="px-3 pb-2 pt-2">
         <div className="mx-auto max-w-3xl">
           {(photo || photoError) && (
-            <div className="mb-2 flex animate-rise items-center gap-3 rounded-2xl border border-stone-200 bg-white p-2 text-sm">
+            <div className="mb-2 flex animate-rise items-center gap-3 rounded-2xl border border-stone-200 bg-surface p-2 text-sm">
               {photo && (
                 <>
                   <img src={preview} alt="Foto seleccionada" className="h-12 w-12 rounded-xl object-cover" />
@@ -193,7 +193,7 @@ export function Chat({
           )}
           <form
             onSubmit={send}
-            className="flex items-end gap-1 rounded-[1.75rem] border border-stone-200 bg-white p-1.5 shadow-sm transition-shadow focus-within:border-picon/50 focus-within:shadow-md"
+            className="flex items-end gap-1 rounded-[1.75rem] border border-stone-200 bg-surface p-1.5 shadow-sm transition-shadow focus-within:border-picon/50 focus-within:shadow-md"
           >
             <input
               ref={fileInput}

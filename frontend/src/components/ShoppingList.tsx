@@ -113,7 +113,7 @@ export function ShoppingList({
     <section className="mx-auto w-full max-w-xl space-y-5 p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-2xl font-bold text-stone-800">Lista de la compra</h2>
-        <p className="shrink-0 rounded-full bg-white px-3 py-1 text-sm text-stone-500">
+        <p className="shrink-0 rounded-full bg-surface px-3 py-1 text-sm text-stone-500">
           {list.pending === 0 ? 'No falta nada' : `Faltan ${list.pending}`}
         </p>
       </div>
@@ -170,7 +170,7 @@ export function ShoppingList({
       {orderedSections(list).map(([key, label, lines]) => (
         <div key={key}>
           <h3 className="mb-1.5 px-1 text-sm font-semibold text-stone-500">{label}</h3>
-          <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200/70 bg-white">
+          <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200/70 bg-surface">
             {lines.map((line) => (
               <li key={line.id} className="flex animate-fade items-center gap-3 px-3 py-2.5">
                 <button
@@ -181,7 +181,7 @@ export function ShoppingList({
                   aria-label={line.checked ? `Desmarcar ${line.name}` : `Marcar ${line.name} como comprado`}
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
                     line.checked
-                      ? 'border-cilantro bg-cilantro text-white'
+                      ? 'border-cilantro bg-cilantro text-surface'
                       : 'border-stone-300 text-transparent hover:border-cilantro'
                   }`}
                 >

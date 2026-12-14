@@ -80,7 +80,7 @@ export default function App() {
           </p>
           <button
             onClick={signIn}
-            className="mt-8 flex w-full items-center justify-center gap-3 rounded-2xl border border-stone-200 bg-white px-6 py-3 font-medium text-stone-800 shadow-sm hover:border-stone-300"
+            className="mt-8 flex w-full items-center justify-center gap-3 rounded-2xl border border-stone-200 bg-surface px-6 py-3 font-medium text-stone-800 shadow-sm hover:border-stone-300"
           >
             <GoogleIcon /> Entrar con Google
           </button>
@@ -120,7 +120,7 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col text-stone-800">
-      <header className="relative z-20 flex items-center justify-between gap-3 border-b border-stone-200/70 bg-white/80 px-4 py-2.5 backdrop-blur">
+      <header className="relative z-20 flex items-center justify-between gap-3 border-b border-stone-200/70 bg-surface/80 px-4 py-2.5 backdrop-blur">
         <Wordmark className="text-xl" />
         {hasProfile && (
           <nav className="max-md:hidden" aria-label="Secciones">
@@ -175,14 +175,14 @@ export default function App() {
               onDayUpdated={refreshDay}
               dayBar={<DayBar day={day} onOpen={() => go('today')} />}
             />
-            <div className="overflow-y-auto border-l border-stone-200/70 bg-white max-md:hidden md:w-80">
+            <div className="overflow-y-auto border-l border-stone-200/70 bg-surface max-md:hidden md:w-80">
               <DayPanel day={day} />
             </div>
           </main>
           {hasProfile && (
             <nav
               aria-label="Secciones"
-              className="border-t border-stone-200/70 bg-white/90 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur md:hidden"
+              className="border-t border-stone-200/70 bg-surface/90 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur md:hidden"
             >
               <Tabs view={view} onChange={go} views={VIEWS} bottom />
             </nav>
@@ -191,7 +191,7 @@ export default function App() {
       )}
       {editing && (
         <div className="fixed inset-0 z-20 animate-fade overflow-y-auto bg-stone-900/40 p-4 backdrop-blur-sm">
-          <div className="mx-auto max-w-md animate-sheet rounded-3xl bg-white shadow-xl">
+          <div className="mx-auto max-w-md animate-sheet rounded-3xl bg-surface shadow-xl">
             <ProfileForm
               initial={editing}
               onCancel={() => setEditing(null)}
@@ -271,7 +271,7 @@ function Tabs({
           onClick={() => onChange(key)}
           aria-current={view === key ? 'page' : undefined}
           className={`rounded-full px-4 py-1.5 font-medium ${
-            view === key ? 'bg-white text-picon shadow-sm' : 'text-stone-500 hover:text-stone-800'
+            view === key ? 'bg-surface text-picon shadow-sm' : 'text-stone-500 hover:text-stone-800'
           }`}
         >
           {label}
@@ -320,14 +320,14 @@ function AccountMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Cuenta"
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-cilantro font-display font-semibold text-white"
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-cilantro font-display font-semibold text-surface"
       >
         {(name.trim()[0] ?? '?').toUpperCase()}
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-11 z-30 w-56 origin-top-right animate-sheet rounded-2xl border border-stone-200 bg-white p-1.5 text-sm shadow-lg"
+          className="absolute right-0 top-11 z-30 w-56 origin-top-right animate-sheet rounded-2xl border border-stone-200 bg-surface p-1.5 text-sm shadow-lg"
         >
           <p className="truncate px-3 py-2 text-stone-500">{name}</p>
           {onProfile && (
