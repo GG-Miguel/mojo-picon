@@ -95,3 +95,16 @@ export const GoogleIcon = ({ className = 'h-5 w-5' }: Props) => (
     <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5L6.4 10A6 6 0 0 1 12 6Z" />
   </svg>
 )
+export const BookIcon = (p: Props) => (
+  <Svg {...p}>
+    <path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v12.5H7.5A2.5 2.5 0 0 1 5 17Z" />
+    <path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H17M9 8h4.5" />
+    <path d="M17 7h2v12.5" />
+  </Svg>
+)
+export const SearchIcon = (p: Props) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="6" />
+    <path d="m20 20-4.5-4.5" />
+  </Svg>
+)

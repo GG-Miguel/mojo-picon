@@ -1,22 +1,6 @@
+import { ALLERGENS } from '../lib/allergens'
 import { useState } from 'react'
 import type { Profile } from '../lib/types'
-
-const ALLERGENS: [string, string][] = [
-  ['gluten', 'Gluten'],
-  ['milk', 'Leche'],
-  ['eggs', 'Huevo'],
-  ['fish', 'Pescado'],
-  ['crustaceans', 'Crustáceos'],
-  ['molluscs', 'Moluscos'],
-  ['peanuts', 'Cacahuete'],
-  ['tree_nuts', 'Frutos de cáscara'],
-  ['soy', 'Soja'],
-  ['sesame', 'Sésamo'],
-  ['celery', 'Apio'],
-  ['mustard', 'Mostaza'],
-  ['sulphites', 'Sulfitos'],
-  ['lupin', 'Altramuz'],
-]
 
 type NumberField = 'age' | 'weight_kg' | 'height_cm' | 'weekly_rate_kg'
 
