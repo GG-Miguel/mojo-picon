@@ -1,12 +1,125 @@
+@import '@fontsource-variable/bricolage-grotesque';
 @import 'tailwindcss';
 
+/* Mojo Picón: red mojo, green mojo, and the Canary food palette for the macros.
+   The stone scale is retuned to a cool salt-grey, so every screen shifts together. */
 @theme {
-  --color-picon: #c0262d; /* mojo picón: red */
-  --color-cilantro: #2f7d32; /* mojo verde */
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-picon: #c0262d; /* mojo picón: red, the brand and the main actions */
+  --color-picon-dark: #9e1c22;
+  --color-cilantro: #2f7d32; /* mojo verde: progress, done */
+  --color-gofio: #c98a2b; /* carbohydrates */
+  --color-aceite: #74842a; /* fat */
+  --color-salitre: #f4f5f2; /* app background */
+
+  --color-stone-50: #f4f5f2;
+  --color-stone-100: #e9ebe6;
+  --color-stone-200: #dcdfd8;
+  --color-stone-300: #c4c8bf;
+  --color-stone-400: #93978f;
+  --color-stone-500: #6e716a;
+  --color-stone-600: #545750;
+  --color-stone-700: #3d3f3a;
+  --color-stone-800: #2a2b27;
+  --color-stone-900: #1c1d1a;
+
+  --animate-rise: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade 180ms ease-out both;
+  --animate-sheet: sheet 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
 }
 
 html,
 body,
 #root {
   height: 100%;
+}
+
+@layer base {
+  body {
+    background: var(--color-salitre);
+    color: var(--color-stone-800);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  /* Form fields everywhere. Utilities on a field still win: their layer comes after this one. */
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    border-radius: 0.75rem;
+    background: white;
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--color-picon);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-picon) 18%, transparent);
+  }
+  :where(button, a, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-picon);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  :where(button) {
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      color 150ms,
+      transform 120ms,
+      opacity 150ms;
+  }
+  :where(button:not(:disabled)):active {
+    transform: scale(0.97);
+  }
+  :where(button):disabled {
+    cursor: default;
+  }
+}
+
+/* Switching tabs: a short cross-fade (View Transitions API; browsers without it just switch). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

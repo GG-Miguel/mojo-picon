@@ -11,9 +11,10 @@ import {
 } from '../lib/api'
 import type { Household as H, Invite, JoinPreview } from '../lib/types'
 
-const field = 'w-full rounded-lg border border-stone-300 px-3 py-2'
-const primary = 'rounded-full bg-picon px-5 py-2 font-medium text-white disabled:opacity-50'
-const card = 'space-y-3 rounded-2xl bg-white p-4 shadow-sm'
+const field = 'w-full rounded-xl border border-stone-200 px-3 py-2.5'
+const primary =
+  'rounded-xl bg-picon px-5 py-2.5 font-medium text-white hover:bg-picon-dark disabled:bg-stone-200 disabled:text-stone-400'
+const card = 'space-y-3 rounded-3xl border border-stone-200/70 bg-white p-5'
 
 /**
  * Create the household, invite the partner with a code, join with one, see and manage the members
@@ -52,18 +53,18 @@ export function Household({ token, defaultName }: { token: () => Promise<string>
     }
   }
 
-  if (household === undefined) return <section className="p-4 text-stone-400">Cargando…</section>
+  if (household === undefined) return <section className="p-5 text-stone-400">Cargando…</section>
   const me = household?.members.find((m) => m.me)
   const partner = household?.members.find((m) => !m.me)
 
   return (
-    <section className="mx-auto w-full max-w-xl space-y-4 p-4">
-      <h2 className="text-lg font-semibold text-stone-700">Hogar</h2>
+    <section className="mx-auto w-full max-w-xl space-y-5 p-5">
+      <h2 className="text-2xl font-bold text-stone-800">Hogar</h2>
       <p className="text-sm text-stone-500">
         Con tu pareja compartís la lista de la compra, cada uno desde su cuenta. Vuestro perfil, diario y
         conversaciones siguen siendo privados.
       </p>
-      {error && <p className="text-sm text-picon">{error}</p>}
+      {error && <p className="rounded-2xl bg-picon/10 px-4 py-2 text-sm text-picon-dark">{error}</p>}
 
       {partner ? (
         <div className={card}>
@@ -232,7 +233,7 @@ function CreateAndInvite({
 
   return (
     <div className={card}>
-      <h3 className="font-medium text-stone-800">Invitar a tu pareja</h3>
+      <h3 className="text-lg font-semibold text-stone-800">Invitar a tu pareja</h3>
       {!ready ? (
         <form onSubmit={save} className="space-y-2">
           <NameFields
@@ -248,7 +249,7 @@ function CreateAndInvite({
       ) : invite ? (
         <div className="space-y-2 text-sm text-stone-600">
           <p>Pásale este código. Solo sirve una vez y caduca en 48 horas:</p>
-          <p className="select-all text-center font-mono text-3xl tracking-widest text-stone-800">
+          <p className="select-all rounded-2xl bg-stone-50 py-4 text-center font-mono text-3xl tracking-widest text-stone-800">
             {invite.code}
           </p>
           <p className="text-xs text-stone-400">
@@ -304,7 +305,7 @@ function Join({
 
   return (
     <div className={card}>
-      <h3 className="font-medium text-stone-800">¿Te han invitado?</h3>
+      <h3 className="text-lg font-semibold text-stone-800">¿Te han invitado?</h3>
       {!preview ? (
         <form
           className="flex gap-2"

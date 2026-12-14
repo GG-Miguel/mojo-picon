@@ -68,7 +68,7 @@ export function ConsentScreen({
   const [busy, setBusy] = useState(false)
   return (
     <div className="flex h-full flex-col items-center overflow-y-auto bg-stone-50 p-6">
-      <div className="max-w-md space-y-4 rounded-2xl bg-white p-6 shadow">
+      <div className="max-w-md animate-rise space-y-4 rounded-3xl border border-stone-200/70 bg-white p-6">
         <h1 className="text-2xl font-bold text-picon">Antes de empezar</h1>
         <ul className="list-disc space-y-2 pl-5 text-left text-sm text-stone-700">
           <li>Mojo es una inteligencia artificial, no un dietista ni un profesional sanitario.</li>
@@ -114,7 +114,7 @@ export function ConsentScreen({
                 setBusy(false)
               }
             }}
-            className="rounded-full bg-picon px-5 py-2 font-medium text-white disabled:opacity-40"
+            className="rounded-xl bg-picon px-5 py-2.5 font-medium text-white hover:bg-picon-dark disabled:bg-stone-200 disabled:text-stone-400"
           >
             Aceptar y continuar
           </button>
@@ -138,8 +138,8 @@ export function PrivacyDialog({
   const [typed, setTyped] = useState('')
   const [error, setError] = useState('')
   return (
-    <div className="fixed inset-0 z-20 overflow-y-auto bg-stone-900/40 p-4">
-      <div className="mx-auto max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-lg">
+    <div className="fixed inset-0 z-20 animate-fade overflow-y-auto bg-stone-900/40 p-4 backdrop-blur-sm">
+      <div className="mx-auto max-w-md animate-sheet space-y-4 rounded-3xl bg-white p-6 shadow-xl">
         <PrivacyPolicy contact={contact} />
         <div className="border-t border-stone-200 pt-4">
           {!confirming ? (
@@ -158,7 +158,7 @@ export function PrivacyDialog({
               <input
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                className="w-full rounded border border-stone-300 px-2 py-1"
+                className="w-full border border-stone-200 px-3 py-2"
               />
               <button
                 disabled={typed !== 'BORRAR'}
@@ -169,7 +169,7 @@ export function PrivacyDialog({
                     setError('No se ha podido borrar la cuenta. Inténtalo de nuevo o escribe al contacto.')
                   }
                 }}
-                className="rounded-full bg-red-700 px-4 py-1 font-medium text-white disabled:opacity-40"
+                className="rounded-xl bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-40"
               >
                 Borrar definitivamente
               </button>
