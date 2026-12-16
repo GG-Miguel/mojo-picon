@@ -24,9 +24,10 @@ export function PrivacyPolicy({ contact }: { contact: string }) {
         metadatos, como la ubicación.
       </p>
       <p>
-        <b>Si compartes un hogar.</b> Tu pareja ve el nombre que elijas para el hogar y la lista de la compra
-        común, con quién añadió o marcó cada cosa. Nunca ve tu perfil, tu diario ni tus conversaciones. Si
-        sales del hogar o borras tu cuenta, tu nombre deja de aparecer en la lista.
+        <b>Si compartes un hogar.</b> Tu pareja ve el nombre que elijas para el hogar, la lista de la compra
+        común, con quién añadió o marcó cada cosa, y las recetas que guardéis para casa, con quién las añadió.
+        Nunca ve tu perfil, tu diario, tus recetas propias ni tus conversaciones. Si sales del hogar o borras
+        tu cuenta, tu nombre deja de aparecer en la lista y en las recetas de casa, que se quedan en el hogar.
       </p>
       <p>
         <b>Para qué.</b> Solo para darte el servicio: registrar lo que comes, calcular cifras, proponerte

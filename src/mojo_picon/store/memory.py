@@ -24,6 +24,7 @@ from mojo_picon.domain.household import (
     new_household,
     require_member,
 )
+from mojo_picon.domain.household_recipe import HouseholdRecipe, check_delete, check_save
 from mojo_picon.domain.shopping import MAX_ITEMS, ItemSource, ShoppingError, ShoppingItem, merge
 
 
@@ -36,6 +37,7 @@ class InMemoryStore:
         self._consents: dict[str, Consent] = {}
         self._households: dict[str, Household] = {}
         self._household_of: dict[str, str] = {}  # uid -> household id (users/{uid}/household/current)
+        self._recipes: dict[str, dict[str, HouseholdRecipe]] = defaultdict(dict)  # household id -> recipes
         self._items: dict[str, dict[str, ShoppingItem]] = defaultdict(dict)
         self._invites: dict[str, Invite] = {}  # code hash -> invite
         self._lock = asyncio.Lock()  # stands in for Firestore transactions
@@ -158,6 +160,7 @@ class InMemoryStore:
     def _delete_household(self, household_id: str) -> None:
         self._households.pop(household_id, None)
         self._items.pop(household_id, None)
+        self._recipes.pop(household_id, None)
         for key in [k for k, v in self._invites.items() if v.household_id == household_id]:
             del self._invites[key]
         for uid in [u for u, h in self._household_of.items() if h == household_id]:
@@ -179,6 +182,10 @@ class InMemoryStore:
                 update["checked_by"] = None
             if update:
                 items[item_id] = item.model_copy(update=update)
+        recipes = self._recipes[household.id]
+        for recipe_id, recipe in recipes.items():
+            if recipe.added_by == uid:
+                recipes[recipe_id] = recipe.model_copy(update={"added_by": None})
         return remaining
 
     async def leave_household(self, ctx: UserContext) -> None:
@@ -256,3 +263,30 @@ class InMemoryStore:
             for key in done:
                 del items[key]
             return len(done)
+
+    async def list_household_recipes(self, ctx: UserContext) -> list[HouseholdRecipe]:
+        household = await self.get_household(ctx)
+        if household is None:
+            return []
+        return sorted(self._recipes[household.id].values(), key=lambda r: r.name.lower())
+
+    async def save_household_recipe(self, ctx: UserContext, recipe: HouseholdRecipe, now: datetime) -> HouseholdRecipe:
+        async with self._lock:
+            household = self._current(ctx.uid)
+            if household is None:
+                household = new_household(ctx.uid, "", "", now)
+                self._households[household.id] = household
+                self._household_of[ctx.uid] = household.id
+            household = require_member(household, ctx.uid)
+            recipes = self._recipes[household.id]
+            check_save(household, recipes, recipe, ctx.uid)
+            saved = recipe.model_copy(update={"added_by": ctx.uid, "added_at": now})
+            recipes[saved.id] = saved
+            return saved
+
+    async def delete_household_recipe(self, ctx: UserContext, recipe_id: str) -> None:
+        async with self._lock:
+            household = self._member_household(ctx.uid)
+            recipes = self._recipes[household.id]
+            check_delete(household, recipes.get(recipe_id), ctx.uid)
+            del recipes[recipe_id]

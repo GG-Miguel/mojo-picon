@@ -5,6 +5,7 @@ import type {
   Invite,
   JoinPreview,
   Profile,
+  RecipeCard,
   ShoppingLine,
   ShoppingList,
 } from './types'
@@ -153,3 +154,8 @@ export async function streamChat(
     }
   }
 }
+
+export const getRecipes = (token: string) =>
+  request<{ recipes: RecipeCard[] }>(token, '/recipes').then((r) => r.recipes)
+export const deleteHouseholdRecipe = (token: string, id: string) =>
+  request<{ removed: string }>(token, `/household/recipes/${encodeURIComponent(id)}`, { method: 'DELETE' })

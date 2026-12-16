@@ -39,9 +39,15 @@ def test_store_household_methods_take_no_household_id(method):
     assert not {"household", "household_id"} & set(inspect.signature(getattr(Store, method)).parameters)
 
 
+# Household tools the spec allows (shared-household.md, Authorization): they only add content to the
+# caller's own household; none of them changes who belongs to it.
+CONTENT_TOOLS = {"save_household_recipe", "share_recipe_with_household"}
+
+
 def test_the_agent_cannot_join_leave_or_invite():
-    names = {t.name for t in COACH_TOOLS}
+    names = {t.name for t in COACH_TOOLS} - CONTENT_TOOLS
     assert not {n for n in names if any(w in n for w in ("join", "leave", "invite", "household", "member"))}
+    assert {t.name for t in COACH_TOOLS} >= CONTENT_TOOLS
 
 
 async def couple(store):

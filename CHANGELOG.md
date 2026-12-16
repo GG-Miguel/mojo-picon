@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Household recipes («recetas de casa», specs/shared-household.md, step 2): save a recipe for both by chatting («guárdala para casa») or share a copy of one of your own; both members can find it and log «una ración». Only ingredients and servings are stored; nutrients and allergens are computed from the food table when read. The member who added it, or the owner, can delete it; a member who leaves is shown as «antiguo miembro». Coach tools `save_household_recipe` and `share_recipe_with_household`.
+- Web app: «Recetas» tab with the library, your recipes and your household's: search, filters, one serving's figures, ingredients per serving, steps and your allergens flagged. `GET /recipes` and `DELETE /household/recipes/{id}`.
+- Personal recipes keep their ingredients from now on, so they can be shared.
+
+### Changed
+- Web app redesign (#43): tab bar on phones with «Hoy» as its own tab, account menu, new chat composer with suggestions, «Atlántico» palette and a dark theme that follows the device, self-hosted Bricolage Grotesque font.
+
 ## [0.3.0] - 2026-12-13
 
 Changes after v0.2.0 (2026-12-06 … 2026-12-13): the shared household with its shopping list, the fixes for LiteLLM 1.112+ and Langfuse 5, and dependency updates. `main` received #24 and #27 directly; #36 reconciled it with `develop`, and #37 brought the rest to `main`.

@@ -20,6 +20,7 @@ from mojo_picon.domain.shopping import ShoppingError
 from mojo_picon.store.firestore import FirestoreStore
 from mojo_picon.tools import shopping
 from mojo_picon.tools.foods import load_foods
+from mojo_picon.tools.recipes import build_household_recipe
 from mojo_picon.tools.shopping import ShoppingRequest
 
 pytestmark = [
@@ -148,3 +149,26 @@ async def test_errors_from_the_list(store, people):
     await store.setup_household(miguel, "Casa", "Miguel", NOW)
     with pytest.raises(ShoppingError):
         await shopping.check(miguel, store, "no_existe", NOW)
+
+
+async def test_household_recipes_are_shared_guarded_and_kept_as_former_member(store, people):
+    miguel, noelia, other = people
+    await couple(store, miguel, noelia)
+    recipe = build_household_recipe("Lentejas de casa", 3, {"lentejas_cocidas": 600, "chorizo": 60}, FOODS, NOW)
+    await store.save_household_recipe(noelia, recipe, NOW)
+
+    [seen] = await store.list_household_recipes(miguel)
+    assert seen.added_by == noelia.uid and seen.ingredients == {"lentejas_cocidas": 600, "chorizo": 60}
+    assert await store.list_household_recipes(other) == []
+    with pytest.raises(NotMemberError):
+        await store.delete_household_recipe(other, recipe.id)
+
+    await store.save_household_recipe(miguel, build_household_recipe("De Miguel", 2, {MILK: 500}, FOODS, NOW), NOW)
+    with pytest.raises(HouseholdError, match="solo quien"):
+        await store.delete_household_recipe(noelia, "casa_de_miguel")
+
+    await store.leave_household(noelia)
+    kept = {r.id: r for r in await store.list_household_recipes(miguel)}
+    assert kept[recipe.id].added_by is None and kept["casa_de_miguel"].added_by == miguel.uid
+    await store.delete_household_recipe(miguel, recipe.id)  # the owner deletes a former member's recipe
+    assert [r.id for r in await store.list_household_recipes(miguel)] == ["casa_de_miguel"]

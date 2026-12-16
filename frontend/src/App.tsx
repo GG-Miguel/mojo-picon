@@ -5,9 +5,10 @@ import { Chat } from './components/Chat'
 import { DayPanel } from './components/DayPanel'
 import { EmailLogin } from './components/EmailLogin'
 import { Household } from './components/Household'
-import { ChatIcon, GoogleIcon, HomeIcon, ListIcon, TodayIcon } from './components/Icons'
+import { BookIcon, ChatIcon, GoogleIcon, HomeIcon, ListIcon, TodayIcon } from './components/Icons'
 import { ConsentScreen, PrivacyDialog } from './components/Privacy'
 import { ProfileForm } from './components/ProfileForm'
+import { Recipes } from './components/Recipes'
 import { ShoppingList } from './components/ShoppingList'
 import {
   acceptConsent,
@@ -146,6 +147,11 @@ export default function App() {
         </main>
       ) : (
         <>
+          {view === 'recipes' && (
+            <main className="min-h-0 flex-1 overflow-y-auto">
+              <Recipes token={session.token} onAskMojo={() => go('coach')} />
+            </main>
+          )}
           {view === 'list' && (
             <main className="min-h-0 flex-1 overflow-y-auto">
               <ShoppingList token={session.token} onOpenHousehold={() => go('household')} />
@@ -221,10 +227,11 @@ export default function App() {
   )
 }
 
-type View = 'coach' | 'today' | 'list' | 'household'
+type View = 'coach' | 'today' | 'recipes' | 'list' | 'household'
 const VIEWS: [View, string, (p: { className?: string }) => React.ReactNode][] = [
   ['coach', 'Mojo', ChatIcon],
   ['today', 'Hoy', TodayIcon], // own tab on phones only
+  ['recipes', 'Recetas', BookIcon],
   ['list', 'Lista', ListIcon],
   ['household', 'Hogar', HomeIcon],
 ]
@@ -243,7 +250,7 @@ function Tabs({
 }) {
   if (bottom) {
     return (
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-5">
         {views.map(([key, label, Icon]) => {
           const on = view === key
           return (
@@ -253,7 +260,7 @@ function Tabs({
               aria-current={on ? 'page' : undefined}
               className={`flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium ${on ? 'text-picon' : 'text-stone-500'}`}
             >
-              <span className={`rounded-full px-4 py-1 transition-colors ${on ? 'bg-picon/10' : ''}`}>
+              <span className={`rounded-full px-3.5 py-1 transition-colors ${on ? 'bg-picon/10' : ''}`}>
                 <Icon className="h-5 w-5" />
               </span>
               {label}

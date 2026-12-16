@@ -61,8 +61,8 @@ export function Household({ token, defaultName }: { token: () => Promise<string>
     <section className="mx-auto w-full max-w-xl space-y-5 p-5">
       <h2 className="text-2xl font-bold text-stone-800">Hogar</h2>
       <p className="text-sm text-stone-500">
-        Con tu pareja compartís la lista de la compra, cada uno desde su cuenta. Vuestro perfil, diario y
-        conversaciones siguen siendo privados.
+        Con tu pareja compartís la lista de la compra y las recetas de casa, cada uno desde su cuenta. Vuestro
+        perfil, diario y conversaciones siguen siendo privados.
       </p>
       {error && <p className="rounded-2xl bg-picon/10 px-4 py-2 text-sm text-picon-dark">{error}</p>}
 
