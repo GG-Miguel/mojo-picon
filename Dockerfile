@@ -22,7 +22,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src/ src/
 COPY data/foods.csv data/met_table.csv data/household_measures.csv data/household_measure_definitions.csv data/recipes.yaml data/
 COPY knowledge/ knowledge/
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev && python -m compileall -q src
 COPY --from=web /web/dist /app/frontend/dist
 
 ENV ENVIRONMENT=production FRONTEND_DIR=/app/frontend/dist PORT=8080

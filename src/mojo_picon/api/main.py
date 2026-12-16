@@ -14,7 +14,7 @@ from mojo_picon.agents.knowledge import load_expert_brief
 from mojo_picon.api.app import AppDeps, create_app
 from mojo_picon.auth import FirebaseTokenVerifier
 from mojo_picon.config import Settings
-from mojo_picon.llm import model_provider
+from mojo_picon.llm import model_provider, warm_up
 from mojo_picon.observability import tracer_from_settings
 from mojo_picon.rag.index import guide_index_from_settings
 from mojo_picon.store.firestore import FirestoreStore
@@ -41,6 +41,7 @@ def build_app(settings: Settings):
         production=settings.is_production,
         auth_proxy_host=f"{settings.gcp_project_id}.firebaseapp.com",
         privacy_contact=settings.privacy_contact,
+        warm_up=lambda: warm_up(models),
     )
     return create_app(deps)
 
