@@ -7,12 +7,14 @@ No `from __future__ import annotations` here: FastAPI resolves the route annotat
 including the `User` dependency alias defined inside create_app.
 """
 
+import asyncio
 import json
 import logging
 import time
 import uuid
 from collections import defaultdict, deque
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -87,6 +89,8 @@ class AppDeps:
     production: bool = False  # no API docs and no trace links for users (security review 2026-10-16)
     auth_proxy_host: str | None = None  # <project>.firebaseapp.com: sign-in served from our domain (Safari)
     privacy_contact: str = ""  # shown in the privacy policy, for data rights
+    # Run once in a background thread after startup (production: import the model gateway, see main.py)
+    warm_up: Callable[[], None] | None = None
 
 
 class RateLimiter:
@@ -106,9 +110,28 @@ class RateLimiter:
         hits.append(now)
 
 
+def _warm(warm_up: Callable[[], None]) -> None:
+    started = time.monotonic()
+    try:
+        warm_up()
+    except Exception:  # the request that needs it will build it again and report the error
+        log.exception("warm-up failed")
+        return
+    log.info("warm-up done in %.1f s", time.monotonic() - started)
+
+
 def create_app(deps: AppDeps) -> FastAPI:
     docs = {} if not deps.production else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-    app = FastAPI(title="Mojo Picón API", version="0.1.0", **docs)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Started, not awaited: the instance takes requests at once and the warm-up runs beside them
+        task = asyncio.get_running_loop().run_in_executor(None, _warm, deps.warm_up) if deps.warm_up else None
+        yield
+        if task is not None and not task.done():
+            task.cancel()
+
+    app = FastAPI(title="Mojo Picón API", version="0.1.0", lifespan=lifespan, **docs)
 
     @app.middleware("http")
     async def security_headers(request, call_next):
