@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { AiNotice } from './components/AiNotice'
 import { Chat } from './components/Chat'
 import { DayPanel } from './components/DayPanel'
 import { EmailLogin } from './components/EmailLogin'
 import { Household } from './components/Household'
+import { BookIcon, ChatIcon, GoogleIcon, HomeIcon, ListIcon, TodayIcon } from './components/Icons'
 import { ConsentScreen, PrivacyDialog } from './components/Privacy'
 import { ProfileForm } from './components/ProfileForm'
+import { Recipes } from './components/Recipes'
 import { ShoppingList } from './components/ShoppingList'
 import {
   acceptConsent,
@@ -69,16 +73,26 @@ export default function App() {
     return <Centered>Falta la configuración de Firebase (ver frontend/.env.example).</Centered>
   if (session === null) {
     return (
-      <Centered>
-        <h1 className="text-4xl font-bold text-picon">Mojo Picón</h1>
-        <p className="text-stone-500">dale sabor a tu vida</p>
-        <button onClick={signIn} className="mt-6 rounded-full bg-picon px-6 py-2 font-medium text-white">
-          Entrar con Google
-        </button>
-        <p className="mt-4 text-sm text-stone-400">o con tu email</p>
-        <EmailLogin />
-        <AiNotice />
-      </Centered>
+      <div className="flex min-h-full items-center justify-center p-6">
+        <div className="w-full max-w-sm animate-rise">
+          <Wordmark className="text-5xl" />
+          <p className="mt-2 text-lg text-stone-500">
+            Dale sabor a tu vida: comida, entreno y lista de la compra.
+          </p>
+          <button
+            onClick={signIn}
+            className="mt-8 flex w-full items-center justify-center gap-3 rounded-2xl border border-stone-200 bg-surface px-6 py-3 font-medium text-stone-800 shadow-sm hover:border-stone-300"
+          >
+            <GoogleIcon /> Entrar con Google
+          </button>
+          <div className="my-6 flex items-center gap-3 text-sm text-stone-400">
+            <span className="h-px flex-1 bg-stone-200" />o con tu email
+            <span className="h-px flex-1 bg-stone-200" />
+          </div>
+          <EmailLogin />
+          <AiNotice />
+        </div>
+      </div>
     )
   }
   if (!session.verified) {
@@ -97,59 +111,50 @@ export default function App() {
     )
   }
 
+  const go = (next: View) => {
+    if (next === view) return
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (doc.startViewTransition && !still) doc.startViewTransition(() => flushSync(() => setView(next)))
+    else setView(next)
+  }
+
   return (
-    <div className="flex h-full flex-col bg-stone-50 text-stone-800">
-      <header className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-2">
-        <h1 className="font-bold text-picon">
-          Mojo <span className="font-normal text-cilantro">Picón</span>
-        </h1>
-        <div className="flex items-center gap-3 text-sm text-stone-500">
-          {hasProfile && (
-            <nav className="flex gap-1" aria-label="Secciones">
-              {VIEWS.map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setView(key)}
-                  aria-current={view === key ? 'page' : undefined}
-                  className={`rounded-full px-3 py-1 ${view === key ? 'bg-picon text-white' : 'hover:bg-stone-100'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
-          )}
-          {hasProfile && (
-            <button
-              onClick={async () => setEditing(await getProfile(await session.token()))}
-              className="underline"
-            >
-              Perfil
-            </button>
-          )}
-          <button onClick={() => setPrivacyOpen(true)} className="underline">
-            Privacidad
-          </button>
-          <span className="max-sm:hidden">{session.name}</span>
-          {!devMode && (
-            <button onClick={signOut} className="underline">
-              Salir
-            </button>
-          )}
-        </div>
+    <div className="flex h-full flex-col text-stone-800">
+      <header className="relative z-20 flex items-center justify-between gap-3 border-b border-stone-200/70 bg-surface/80 px-4 py-2.5 backdrop-blur">
+        <Wordmark className="text-xl" />
+        {hasProfile && (
+          <nav className="max-md:hidden" aria-label="Secciones">
+            <Tabs view={view} onChange={go} views={VIEWS.filter(([key]) => key !== 'today')} />
+          </nav>
+        )}
+        <AccountMenu
+          name={session.name}
+          onProfile={hasProfile ? async () => setEditing(await getProfile(await session.token())) : undefined}
+          onPrivacy={() => setPrivacyOpen(true)}
+          onSignOut={devMode ? undefined : signOut}
+        />
       </header>
       {hasProfile === false ? (
-        <ProfileForm
-          onSave={async (profile) => {
-            await putProfile(await session.token(), profile)
-            setHasProfile(true)
-            await refreshDay()
-          }}
-        />
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <ProfileForm
+            onSave={async (profile) => {
+              await putProfile(await session.token(), profile)
+              setHasProfile(true)
+              await refreshDay()
+            }}
+          />
+        </main>
       ) : (
         <>
+          {view === 'recipes' && (
+            <main className="min-h-0 flex-1 overflow-y-auto">
+              <Recipes token={session.token} onAskMojo={() => go('coach')} />
+            </main>
+          )}
           {view === 'list' && (
             <main className="min-h-0 flex-1 overflow-y-auto">
-              <ShoppingList token={session.token} onOpenHousehold={() => setView('household')} />
+              <ShoppingList token={session.token} onOpenHousehold={() => go('household')} />
             </main>
           )}
           {view === 'household' && (
@@ -157,17 +162,42 @@ export default function App() {
               <Household token={session.token} defaultName={firstName(session.name)} />
             </main>
           )}
-          <main className={`flex min-h-0 flex-1 flex-col md:flex-row ${view === 'coach' ? '' : 'hidden'}`}>
-            <Chat token={session.token} onDayUpdated={refreshDay} />
-            <div className="border-stone-200 bg-white md:w-80 md:border-l max-md:border-t max-md:max-h-[40%] max-md:overflow-y-auto">
+          {view === 'today' && (
+            <main className="min-h-0 flex-1 overflow-y-auto md:hidden">
+              <div className="mx-auto max-w-xl">
+                <DayPanel day={day} />
+              </div>
+            </main>
+          )}
+          {/* The chat stays mounted on every tab, so a conversation is not lost; on wide screens
+              «Hoy» sits beside it instead of on its own tab. */}
+          <main
+            className={`min-h-0 flex-1 md:flex-row ${
+              view === 'coach' ? 'flex flex-col' : view === 'today' ? 'hidden md:flex' : 'hidden'
+            }`}
+          >
+            <Chat
+              token={session.token}
+              onDayUpdated={refreshDay}
+              dayBar={<DayBar day={day} onOpen={() => go('today')} />}
+            />
+            <div className="overflow-y-auto border-l border-stone-200/70 bg-surface max-md:hidden md:w-80">
               <DayPanel day={day} />
             </div>
           </main>
+          {hasProfile && (
+            <nav
+              aria-label="Secciones"
+              className="border-t border-stone-200/70 bg-surface/90 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur md:hidden"
+            >
+              <Tabs view={view} onChange={go} views={VIEWS} bottom />
+            </nav>
+          )}
         </>
       )}
       {editing && (
-        <div className="fixed inset-0 z-10 overflow-y-auto bg-stone-900/40 p-4">
-          <div className="mx-auto max-w-md rounded-2xl bg-white shadow-lg">
+        <div className="fixed inset-0 z-20 animate-fade overflow-y-auto bg-stone-900/40 p-4 backdrop-blur-sm">
+          <div className="mx-auto max-w-md animate-sheet rounded-3xl bg-surface shadow-xl">
             <ProfileForm
               initial={editing}
               onCancel={() => setEditing(null)}
@@ -193,32 +223,175 @@ export default function App() {
           }}
         />
       )}
-      <footer className="border-t border-stone-200 bg-white px-4 py-1">
-        <AiNotice />
-      </footer>
     </div>
   )
 }
 
-type View = 'coach' | 'list' | 'household'
-const VIEWS: [View, string][] = [
-  ['coach', 'Mojo'],
-  ['list', 'Lista'],
-  ['household', 'Hogar'],
+type View = 'coach' | 'today' | 'recipes' | 'list' | 'household'
+const VIEWS: [View, string, (p: { className?: string }) => React.ReactNode][] = [
+  ['coach', 'Mojo', ChatIcon],
+  ['today', 'Hoy', TodayIcon], // own tab on phones only
+  ['recipes', 'Recetas', BookIcon],
+  ['list', 'Lista', ListIcon],
+  ['household', 'Hogar', HomeIcon],
 ]
+
+/** Section switcher: a segmented control in the header, or the tab bar at the bottom on phones. */
+function Tabs({
+  view,
+  onChange,
+  views,
+  bottom = false,
+}: {
+  view: View
+  onChange: (v: View) => void
+  views: typeof VIEWS
+  bottom?: boolean
+}) {
+  if (bottom) {
+    return (
+      <div className="grid grid-cols-5">
+        {views.map(([key, label, Icon]) => {
+          const on = view === key
+          return (
+            <button
+              key={key}
+              onClick={() => onChange(key)}
+              aria-current={on ? 'page' : undefined}
+              className={`flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium ${on ? 'text-picon' : 'text-stone-500'}`}
+            >
+              <span className={`rounded-full px-3.5 py-1 transition-colors ${on ? 'bg-picon/10' : ''}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              {label}
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+  return (
+    <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-sm">
+      {views.map(([key, label]) => (
+        <button
+          key={key}
+          onClick={() => onChange(key)}
+          aria-current={view === key ? 'page' : undefined}
+          className={`rounded-full px-4 py-1.5 font-medium ${
+            view === key ? 'bg-surface text-picon shadow-sm' : 'text-stone-500 hover:text-stone-800'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Name, profile, privacy and sign out, behind the account button. */
+function AccountMenu({
+  name,
+  onProfile,
+  onPrivacy,
+  onSignOut,
+}: {
+  name: string
+  onProfile?: () => void
+  onPrivacy: () => void
+  onSignOut?: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node))
+        setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  const item = 'block w-full rounded-xl px-3 py-2 text-left hover:bg-stone-100'
+  const pick = (action?: () => void) => () => {
+    setOpen(false)
+    action?.()
+  }
+  return (
+    <div ref={box} className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="Cuenta"
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-cilantro font-display font-semibold text-surface"
+      >
+        {(name.trim()[0] ?? '?').toUpperCase()}
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-11 z-30 w-56 origin-top-right animate-sheet rounded-2xl border border-stone-200 bg-surface p-1.5 text-sm shadow-lg"
+        >
+          <p className="truncate px-3 py-2 text-stone-500">{name}</p>
+          {onProfile && (
+            <button role="menuitem" className={item} onClick={pick(onProfile)}>
+              Perfil y objetivos
+            </button>
+          )}
+          <button role="menuitem" className={item} onClick={pick(onPrivacy)}>
+            Privacidad y datos
+          </button>
+          {onSignOut && (
+            <button role="menuitem" className={`${item} text-picon`} onClick={pick(onSignOut)}>
+              Cerrar sesión
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** On phones, above the message box: today's kcal at a glance; it opens «Hoy». */
+function DayBar({ day, onOpen }: { day: Day | null; onOpen: () => void }) {
+  if (!day) return null
+  const { target, consumed, remaining } = day.balance
+  const pct = Math.min(100, (consumed.kcal / Math.max(target.target.kcal, 1)) * 100)
+  const fmt = (n: number) => Math.round(n).toLocaleString('es-ES')
+  return (
+    <button
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 px-4 pt-2 text-left text-xs text-stone-500 md:hidden"
+    >
+      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-200">
+        <span
+          className="block h-full rounded-full bg-cilantro transition-[width] duration-700 ease-out"
+          style={{ width: `${pct}%` }}
+        />
+      </span>
+      <span>
+        <strong className="font-display text-sm text-stone-800">{fmt(consumed.kcal)}</strong> de{' '}
+        {fmt(target.target.kcal)} kcal · quedan {fmt(remaining.kcal)}
+      </span>
+    </button>
+  )
+}
+
+function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <h1 className={`font-display font-extrabold leading-none tracking-tight text-picon ${className}`}>
+      Mojo <span className="font-light text-cilantro">Picón</span>
+    </h1>
+  )
+}
 
 /** A suggestion for the name the partner will see: the first word of the account's name, not an email. */
 function firstName(name: string): string {
   return name.includes('@') ? '' : (name.split(' ')[0] ?? '')
-}
-
-function AiNotice() {
-  return (
-    <p className="mt-2 text-center text-xs text-stone-400">
-      Estás hablando con una inteligencia artificial. Mojo da orientación general, no sustituye a un
-      profesional sanitario.
-    </p>
-  )
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -232,7 +405,7 @@ function VerifyEmail({ session, onVerified }: { session: Session; onVerified: (s
   const [message, setMessage] = useState('')
   return (
     <Centered>
-      <h1 className="text-2xl font-bold text-picon">Confirma tu email</h1>
+      <h1 className="text-3xl font-bold text-stone-800">Confirma tu email</h1>
       <p className="max-w-xs text-center text-stone-600">
         Te hemos enviado un enlace a {session.name}. Ábrelo y vuelve aquí.
       </p>
@@ -242,7 +415,7 @@ function VerifyEmail({ session, onVerified }: { session: Session; onVerified: (s
             ? onVerified({ ...session, verified: true })
             : setMessage('Todavía no consta como confirmado.')
         }
-        className="mt-4 rounded-full bg-picon px-6 py-2 font-medium text-white"
+        className="mt-4 rounded-2xl bg-picon px-6 py-3 font-medium text-white hover:bg-picon-dark"
       >
         Ya lo he confirmado
       </button>

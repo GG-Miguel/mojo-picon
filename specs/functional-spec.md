@@ -57,7 +57,9 @@ An external agent asks «¿qué ceno si mañana tengo carrera?».
 «¿Qué receta sencilla ceno para ganar músculo?», «me he comido una ración de lentejas», «guárdame mi receta de garbanzos».
 - **Library:** `data/recipes.yaml`, simple Spanish (and Canarian) dishes high in protein, made of foods of the table, with servings and short steps written for Mojo Picón; `validado: false` until reviewed.
 - **Acceptance:** a recipe's nutrients and allergens come from its ingredients by code; recipes with the user's allergens are flagged and not proposed; «una ración» is logged in grams by code (`measure: racion`); a user's own recipe is saved only after one confirmation, with ingredients of the table only (`users/{uid}/products`, category `mis_recetas`).
-- **Next:** importing a recipe the user brings from Instagram, a web page or a screenshot, ingredients and link only, never the text ([recipe-import.md](recipe-import.md), proposal); household recipes ([shared-household.md](shared-household.md)); the planner proposing recipes; favourites; the shopping list from recipes.
+- **App:** the «Recetas» tab lists the library, the user's own recipes and the household's, with one serving's figures (computed by the API), ingredients per serving, steps and the user's allergens flagged (2026-12-14).
+- **Household recipes** («recetas de casa») are built: saved or shared by chatting, used by both members ([shared-household.md](shared-household.md)).
+- **Next:** importing a recipe the user brings from Instagram, a web page or a screenshot, ingredients and link only, never the text ([recipe-import.md](recipe-import.md), proposal); the planner proposing recipes; favourites; the shopping list from recipes in one step.
 
 ## Non-functional requirements
 | Requirement | Target |

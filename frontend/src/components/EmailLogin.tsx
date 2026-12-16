@@ -31,7 +31,7 @@ export function EmailLogin() {
 
   const label = { signin: 'Entrar', signup: 'Crear cuenta', reset: 'Enviar enlace' }[mode]
   return (
-    <form onSubmit={submit} className="mt-4 flex w-full max-w-xs flex-col gap-2 text-sm">
+    <form onSubmit={submit} className="flex w-full flex-col gap-2.5">
       <input
         type="email"
         required
@@ -39,7 +39,7 @@ export function EmailLogin() {
         placeholder="Email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="rounded border border-stone-300 px-3 py-2"
+        className="border border-stone-200 px-4 py-3"
       />
       {mode !== 'reset' && (
         <input
@@ -50,18 +50,18 @@ export function EmailLogin() {
           placeholder={mode === 'signup' ? 'Contraseña (mínimo 8 caracteres)' : 'Contraseña'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="rounded border border-stone-300 px-3 py-2"
+          className="border border-stone-200 px-4 py-3"
         />
       )}
       <button
         type="submit"
         disabled={busy}
-        className="rounded-full border border-picon px-6 py-2 font-medium text-picon disabled:opacity-50"
+        className="rounded-2xl bg-picon px-6 py-3 font-medium text-white hover:bg-picon-dark disabled:opacity-50"
       >
         {label}
       </button>
       {message && <p className="text-center text-stone-600">{message}</p>}
-      <div className="flex justify-center gap-3 text-stone-500">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-stone-500">
         {mode !== 'signin' && (
           <button type="button" onClick={() => setMode('signin')} className="underline">
             Ya tengo cuenta

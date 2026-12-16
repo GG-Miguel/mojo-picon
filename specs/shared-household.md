@@ -1,6 +1,6 @@
 # Shared household and shared shopping list
 
-**Status:** proposal (2026-12-12). **Step 1 built** (household, invitations and shared shopping list: backend in PR #31, screens in `feat/household-frontend`). Steps 2–4 are not built yet; step 2 (recipes, including importing them) is next. The author's decisions of 2026-12-12 are applied (see the end). When this is accepted, ADR-27 moves to [decisions.md](decisions.md), and UC-13 and UC-14 move to [functional-spec.md](functional-spec.md).
+**Status:** proposal (2026-12-12). **Step 1 built** (household, invitations and shared shopping list: backend in PR #31, screens in `feat/household-frontend`). **Step 2, household recipes, built** (2026-12-14); importing recipes (UC-15) is next, then steps 3–4. The author's decisions of 2026-12-12 are applied (see the end). When this is accepted, ADR-27 moves to [decisions.md](decisions.md), and UC-13 and UC-14 move to [functional-spec.md](functional-spec.md).
 
 ## Goal
 
@@ -47,6 +47,13 @@ The shopping list belongs to a **household**. A user who has none gets a **house
 - Nutrients and allergens come from the ingredients by code, as in UC-12. When the agent proposes a household recipe to a member, it flags that member's own allergens.
 - Any member can use a household recipe or add its ingredients to the list. Only the member who added it, or the owner, can edit or delete it.
 - Personal recipes and products stay in `users/{uid}/products` and are not shared unless the member shares a copy.
+- **As built (2026-12-14):**
+  - A household recipe stores only its name, servings and ingredients (food_id → grams of the whole recipe), plus who added it and when. Its nutrients and allergens are computed from the food table each time it is read, so a correction in the table reaches every saved recipe; one whose ingredient left the table is not shown.
+  - Tools: `save_household_recipe` (after one confirmation) and `share_recipe_with_household` (a copy of one of the user's own recipes). `search_recipes` and `log_meal` («una ración») work with household recipes as with the others.
+  - Personal recipes saved from now on keep their ingredients, so they can be shared; an older one has to be saved again first.
+  - A recipe with the same name can only be replaced by whoever could delete it. When a member leaves, the recipes they added stay, shown as «antiguo miembro»; the owner can delete them.
+  - Editing is not built: to change a recipe, save it again with the same name.
+  - App: the «Recetas» tab shows the library, the user's own recipes and the household's, with the figures of one serving, the ingredients per serving, the steps and the user's allergens flagged. Household recipes can be deleted there (author or owner); they are saved by chatting.
 
 ## UC-14 · Joint plan (opt-in)
 
@@ -109,7 +116,8 @@ users/{uid}/household/current      { household_id }   # pointer, written in the 
 | DELETE | `/household/members/{uid}` | Owner removes a member. The `uid` here is a target, checked against `members`, not an identity. |
 | PUT | `/household/me/planning` | My consent for joint plans, and whether I hide my portions. |
 | GET / PUT / DELETE | `/household/pantry[/{food_id}]` | The pantry from the view. |
-| GET / DELETE | `/household/recipes[/{id}]` | Household recipes (they are saved by chatting, after a confirmation). |
+| GET | `/recipes` | The recipe book: the library, my recipes and my household's, with the figures of one serving computed by code. |
+| DELETE | `/household/recipes/{id}` | Delete a household recipe (the member who added it, or the owner). They are saved by chatting, after a confirmation. |
 | GET | `/household/shopping` | The list, grouped by section, with `updated_at` so the view can poll cheaply. |
 | POST / PATCH / DELETE | `/household/shopping/items[/{id}]` | Add, tick off, edit or remove from the view. |
 
@@ -159,7 +167,7 @@ Each step is its own pull request into `develop`.
    - Backend: domain, `InMemoryStore` and `FirestoreStore`, REST, agent tools, MCP and tests (PR #31).
    - Frontend: «Hogar» and «Lista de la compra» (branch `feat/household-frontend`).
 2. **Recipes:**
-   - household recipes (saving and sharing, reusing UC-12's code);
+   - household recipes (saving and sharing, reusing UC-12's code) ✅ built, with the «Recetas» tab;
    - **importing a recipe** the user brings from Instagram, a web page or a screenshot ([recipe-import.md](recipe-import.md), UC-15, ADR-28 proposal);
    - an Android share target.
    It comes before the pantry, because the pantry's automatic subtraction runs when a recipe is logged.

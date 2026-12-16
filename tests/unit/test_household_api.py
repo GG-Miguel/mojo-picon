@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 from tests.fakes import FakeProvider, consented
@@ -9,6 +11,7 @@ from mojo_picon.observability import NullTracer
 from mojo_picon.store import InMemoryStore
 from mojo_picon.tools.energy import load_met_table
 from mojo_picon.tools.foods import load_foods
+from mojo_picon.tools.recipes import build_household_recipe
 
 FOODS = load_foods()
 TOKENS = {"tok-miguel": "miguel", "tok-noelia": "noelia", "tok-intrusa": "intrusa", "tok-nueva": "nueva"}
@@ -25,9 +28,14 @@ class FakeVerifier:
 
 
 @pytest.fixture
-async def api():
+async def store():
     store = InMemoryStore()
     await consented(store, "miguel", "noelia", "intrusa")  # «nueva» has not accepted the terms
+    return store
+
+
+@pytest.fixture
+async def api(store):
     deps = AppDeps(
         verifier=FakeVerifier(),
         store=store,
@@ -112,3 +120,35 @@ async def test_joining_needs_a_display_name(api):
     code = (await api.post("/household/invites", headers=auth("miguel"))).json()["code"]
     r = await api.post("/household/join", json={"code": code, "confirm": True}, headers=auth("noelia"))
     assert r.status_code == 422
+
+
+# Recipe book (GET /recipes) and household recipes
+
+
+async def test_the_recipe_book_has_the_library_with_figures_by_code(api):
+    r = await api.get("/recipes", headers=auth("noelia"))
+    assert r.status_code == 200
+    book = r.json()["recipes"]
+    assert {c["kind"] for c in book} == {"biblioteca"} and len(book) >= 15
+    lentejas = next(c for c in book if c["id"] == "receta_lentejas_estofadas")
+    assert lentejas["serving"]["kcal"] > 0 and lentejas["ingredients"] and lentejas["steps"]
+
+
+async def test_a_household_recipe_is_listed_for_both_and_only_its_author_or_the_owner_deletes_it(api, store):
+    await make_couple(api)
+    now = datetime(2026, 12, 14, tzinfo=UTC)
+    recipe = build_household_recipe("Lentejas de casa", 3, {"lentejas_cocidas": 600, "chorizo": 60}, FOODS, now)
+    await store.save_household_recipe(UserContext(uid="noelia"), recipe, now)
+
+    for uid in ("miguel", "noelia"):
+        [card] = [c for c in (await api.get("/recipes", headers=auth(uid))).json()["recipes"] if c["kind"] == "casa"]
+        assert card["added_by"] == "Noelia" and card["serving"]["grams"] == 220
+        assert card["can_delete"] is True  # Noelia added it; Miguel is the owner
+    assert all(
+        c["kind"] == "biblioteca" for c in (await api.get("/recipes", headers=auth("intrusa"))).json()["recipes"]
+    )
+
+    assert (await api.delete("/household/recipes/casa_lentejas_de_casa", headers=auth("intrusa"))).status_code == 403
+    assert (await api.delete("/household/recipes/casa_lentejas_de_casa", headers=auth("noelia"))).status_code == 200
+    assert (await api.delete("/household/recipes/casa_lentejas_de_casa", headers=auth("miguel"))).status_code == 409
+    assert (await api.get("/recipes", headers=auth("nueva"))).status_code == 403  # terms not accepted

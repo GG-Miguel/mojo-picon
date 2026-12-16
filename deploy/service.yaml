@@ -13,6 +13,7 @@ spec:
         autoscaling.knative.dev/minScale: "0" # set to 1 during the demo to avoid cold starts
         autoscaling.knative.dev/maxScale: "2" # cost limit; the rate limit is per instance (milestone 1)
         run.googleapis.com/cpu-throttling: "false" # SSE streams keep working while the turn runs
+        run.googleapis.com/startup-cpu-boost: "true" # more CPU while the instance starts (cold starts)
     spec:
       serviceAccountName: mojo-run@mojo-picon.iam.gserviceaccount.com
       containerConcurrency: 20

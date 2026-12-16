@@ -214,6 +214,14 @@ class LiteLLMProvider:
         return self._cache[role]
 
 
+def warm_up(models: ModelProvider) -> None:
+    """Build the guardian's and the Coach's models after startup. The first message after a cold start
+    no longer waits for the model gateway's imports (LiteLLM and its LangChain adapter: about 13 s on one
+    vCPU); no model is called."""
+    for role in (Role.GUARDIAN, Role.COACH):
+        models.get(role)
+
+
 def model_provider(settings) -> ModelProvider:
     """The provider the app uses: the LiteLLM gateway, or Gemini directly (LLM_GATEWAY=direct)."""
     if settings.llm_gateway == "direct":

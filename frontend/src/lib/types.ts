@@ -85,3 +85,21 @@ export type ShoppingList = {
   sections: Record<string, ShoppingLine[]>
   updated_at: string | null
 }
+
+// Recipe book (src/mojo_picon/api/recipes.py): every figure computed by the API from the food table
+
+export type RecipeKind = 'biblioteca' | 'mia' | 'casa'
+export type RecipeCard = {
+  id: string
+  kind: RecipeKind
+  name: string
+  servings: number | null
+  serving: { grams: number; kcal: number; protein_g: number; carbs_g: number; fat_g: number } | null
+  allergens: string[]
+  my_allergens: string[]
+  ingredients: { name: string; grams: number }[]
+  steps: string[]
+  tags: string[]
+  added_by: string | null
+  can_delete: boolean
+}
