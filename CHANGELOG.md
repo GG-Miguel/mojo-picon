@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Personal recipes keep their ingredients from now on, so they can be shared.
 
 ### Changed
+- Faster cold starts (the service scales to zero): Cloud Run's startup CPU boost is on, the project's own code is compiled to bytecode in the image, and after startup a background task builds the guardian's and the Coach's models, so the first message no longer waits for the model gateway's imports (about 13 s on a cold instance). `minScale` stays at 0 (no cost when idle).
 - Web app redesign (#43): tab bar on phones with «Hoy» as its own tab, account menu, new chat composer with suggestions, «Atlántico» palette and a dark theme that follows the device, self-hosted Bricolage Grotesque font.
 
 ## [0.3.0] - 2026-12-13
