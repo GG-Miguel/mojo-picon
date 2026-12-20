@@ -11,7 +11,10 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-# Bump it when the text of the terms or the privacy policy changes: users accept the new version again.
+# Bump it when the terms or the privacy policy change in substance: what data is collected, what it is
+# used for, who it is shared with or where it is processed, the legal basis, or the user's rights. Users
+# then accept the new version again. Clarifications and wording that change none of these do not bump it
+# (e.g. 2026-12-20: what happens to a pasted YouTube link, already covered by chat messages and recipes).
 CONSENT_VERSION = "2026-10-23"
 
 

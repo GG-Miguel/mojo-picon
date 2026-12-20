@@ -47,7 +47,7 @@ From an external agent (another framework, e.g. Google ADK): «apunta que he com
 
 ### UC-10 · Terms, consent and data rights
 On the first visit the user reads the terms (an AI, not a health professional, general guidance without medical value or legal binding) and the privacy policy, and accepts them with an unticked box; they can delete their account at any time.
-- **Acceptance:** the API serves no data (`/me/profile`, `/day`, `/chat`) until the current version of the terms is accepted (`POST /me/consent`, 403 `consent_required` before); a new version of the text asks again. `DELETE /me` deletes the user's traces in Langfuse, every document under `users/{uid}` (profile, diary, products and recipes, sessions, consent) and the Firebase account. Access, portability and objection: by writing to the contact in the privacy policy (`PRIVACY_CONTACT`).
+- **Acceptance:** the API serves no data (`/me/profile`, `/day`, `/chat`) until the current version of the terms is accepted (`POST /me/consent`, 403 `consent_required` before); a new version asks again; the version changes only when the terms or the policy change in substance (data collected, purposes, recipients or place of processing, legal basis, rights), not for clarifications (`domain/consent.py`). `DELETE /me` deletes the user's traces in Langfuse, every document under `users/{uid}` (profile, diary, products and recipes, sessions, consent) and the Firebase account. Access, portability and objection: by writing to the contact in the privacy policy (`PRIVACY_CONTACT`).
 
 ### UC-11 · Delegate a query to Mojo Picón (A2A) · milestone 3
 An external agent asks «¿qué ceno si mañana tengo carrera?».
