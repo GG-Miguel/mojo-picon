@@ -15,6 +15,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from mojo_picon.domain.food import Allergen
+from mojo_picon.domain.video import VIDEO_CLOSE, VIDEO_OPEN
 from mojo_picon.domain.vision import PHOTO_CLOSE, PHOTO_OPEN, NutritionLabel, VisionResult
 from mojo_picon.llm import ModelProvider, Role
 from mojo_picon.prompts import load_prompt
@@ -173,8 +174,8 @@ def _as_data(lines: list[str]) -> str:
 
 
 def neutralise_photo_tags(text: str) -> str:
-    """Photo tags typed by the user lose their meaning, so only the API's analysis carries them and a
-    user cannot hide words from the input guardian behind them. Applied to every message."""
-    for tag in (PHOTO_OPEN, PHOTO_CLOSE):
+    """Photo and video tags typed by the user lose their meaning, so only the API's analysis carries
+    them and a user cannot hide words from the input guardian behind them. Applied to every message."""
+    for tag in (PHOTO_OPEN, PHOTO_CLOSE, VIDEO_OPEN, VIDEO_CLOSE):
         text = text.replace(tag, tag.replace("<", "‹").replace(">", "›"))
     return text

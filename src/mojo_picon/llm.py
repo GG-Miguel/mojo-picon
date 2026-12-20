@@ -20,21 +20,26 @@ class Role(StrEnum):
     PLANNER = "planner"
     GUARDIAN = "guardian"
     VISION = "vision"
+    VIDEO = "video"  # watches a YouTube recipe video (ADR-28): Gemini only, no other family can
 
 
-# Low temperature where the output feeds code (planner, guardian, vision).
-TEMPERATURES = {Role.COACH: 0.4, Role.PLANNER: 0.2, Role.GUARDIAN: 0.0, Role.VISION: 0.0}
+# Low temperature where the output feeds code (planner, guardian, vision, video).
+TEMPERATURES = {Role.COACH: 0.4, Role.PLANNER: 0.2, Role.GUARDIAN: 0.0, Role.VISION: 0.0, Role.VIDEO: 0.0}
 # Gemini counts its reasoning tokens inside this limit: on 2026-10-16 the planner used 1400-1960
 # of 2048 tokens reasoning and half of its plans arrived cut (MAX_TOKENS). The limit only stops
 # a runaway answer; tokens are billed as used either way.
-MAX_OUTPUT_TOKENS = {Role.COACH: 4096, Role.PLANNER: 8192, Role.GUARDIAN: 1024, Role.VISION: 4096}
+MAX_OUTPUT_TOKENS = {Role.COACH: 4096, Role.PLANNER: 8192, Role.GUARDIAN: 1024, Role.VISION: 4096, Role.VIDEO: 4096}
 # Nothing without a limit (Principles): a slow endpoint fails the call instead of hanging the turn.
 # Seen on 2026-10-14: the EU endpoint took 60-130 s per call, or never answered.
-TIMEOUT_SECONDS = {Role.COACH: 45, Role.PLANNER: 60, Role.GUARDIAN: 20, Role.VISION: 45}
+# A video of up to 20 minutes takes longer to process than a photo.
+TIMEOUT_SECONDS = {Role.COACH: 45, Role.PLANNER: 60, Role.GUARDIAN: 20, Role.VISION: 45, Role.VIDEO: 120}
 MAX_RETRIES = 1
 # Reasoning tokens are billed as output (14 Oct: ~2/3 of the day's output tokens). Only where the task
 # needs little reasoning: the guardian classifies. Roles not listed keep the model's default.
 THINKING = {Role.GUARDIAN: "low"}
+# Roles whose input only Gemini understands: their fallback chain keeps only Gemini models. Claude
+# cannot open a YouTube link, and answering without the video would invent a recipe.
+GEMINI_ONLY = {Role.VIDEO}
 
 
 def accepts_temperature(model: str) -> bool:
@@ -203,7 +208,10 @@ class LiteLLMProvider:
             litellm.suppress_debug_info = True
             model = self._role_models.get(role.value, self._model)
             primary = self._target(model, self._location)
-            chain = [self._target(m, self._fallback_location) for m in self._fallback_models if m != model]
+            fallbacks_for_role = [m for m in self._fallback_models if m != model]
+            if role in GEMINI_ONLY:
+                fallbacks_for_role = [m for m in fallbacks_for_role if m.startswith("gemini")]
+            chain = [self._target(m, self._fallback_location) for m in fallbacks_for_role]
             deployments = [{"model_name": role.value, "litellm_params": self._params(primary, role)}]
             names = [f"{role.value}-fallback-{i}" for i in range(1, len(chain) + 1)]
             for name, target in zip(names, chain, strict=True):
@@ -212,6 +220,17 @@ class LiteLLMProvider:
             router = Router(model_list=deployments, fallbacks=fallbacks, num_retries=MAX_RETRIES)
             self._cache[role] = ChatLiteLLMRouter(router=router, model_name=role.value)
         return self._cache[role]
+
+
+def youtube_part(models: ModelProvider, url: str, max_seconds: int) -> dict:
+    """A message part with a public YouTube video, as each gateway passes it to Gemini, which fetches
+    the video itself: our servers never download it. Only its first `max_seconds` are watched, at low
+    resolution (the frames matter less than what is said). Checked offline on 2026-12-20: LangChain's
+    Gemini client takes a "media" part and LiteLLM a "file" part; neither takes the other's."""
+    clip = {"start_offset": "0s", "end_offset": f"{max_seconds}s"}
+    if isinstance(models, GeminiProvider):
+        return {"type": "media", "file_uri": url, "mime_type": "video/mp4", "video_metadata": clip}
+    return {"type": "file", "file": {"file_id": url, "format": "video/mp4", "detail": "low", "video_metadata": clip}}
 
 
 def warm_up(models: ModelProvider) -> None:

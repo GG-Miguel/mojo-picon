@@ -21,7 +21,7 @@ def _names(value: str) -> list[str]:
 
 
 # Roles of llm.Role, one model each: MODEL_COACH, MODEL_PLANNER, MODEL_GUARDIAN, MODEL_VISION.
-ROLES = ("coach", "planner", "guardian", "vision")
+ROLES = ("coach", "planner", "guardian", "vision", "video")
 
 
 @dataclass(frozen=True)
