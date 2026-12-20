@@ -66,7 +66,8 @@ export function Recipes({ token, onAskMojo }: { token: () => Promise<string>; on
       <div>
         <h2 className="text-2xl font-bold text-stone-800">Recetas</h2>
         <p className="mt-1 text-sm text-stone-500">
-          Para añadir una, pega en el chat el enlace de un vídeo de YouTube o cuéntale a Mojo los ingredientes.{' '}
+          Para añadir una, pega en el chat el enlace de un vídeo de YouTube o cuéntale a Mojo los
+          ingredientes.{' '}
           <button onClick={onAskMojo} className="font-medium text-picon underline">
             Ir al chat
           </button>
