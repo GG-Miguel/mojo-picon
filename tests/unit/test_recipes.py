@@ -113,3 +113,59 @@ async def test_a_confirmed_user_recipe_is_saved_with_the_products_and_found_agai
     assert saved["guardada"]["food_id"] == "mireceta_mis_lentejas" and saved["guardada"]["racion_g"] == 220
     assert [r["food_id"] for r in found["recetas"]] == ["mireceta_mis_lentejas"]
     assert [p.id for p in await context.store.get_products(USER)] == ["mireceta_mis_lentejas"]
+
+
+def test_steps_and_link_are_cleaned_and_limited():
+    from mojo_picon.tools.recipes import MAX_STEPS, clean_source_url, clean_steps
+
+    steps = clean_steps(["  Sofríe   la cebolla. ", "", "Añade las lentejas."])
+    assert steps == ("Sofríe la cebolla.", "Añade las lentejas.")
+    assert clean_steps(None) == ()
+    with pytest.raises(RecipeError, match="pasos"):
+        clean_steps(["Paso"] * (MAX_STEPS + 1))
+    with pytest.raises(RecipeError, match="caracteres"):
+        clean_steps(["x" * 201])
+    assert (
+        clean_source_url(" https://www.youtube.com/watch?v=abcdefghijk ")
+        == "https://www.youtube.com/watch?v=abcdefghijk"
+    )
+    assert clean_source_url("") == ""
+    for bad in ["http://a.com", "javascript:alert(1)", "https://", "https://a.com/" + "x" * 500, "https://a .com"]:
+        with pytest.raises(RecipeError, match="https"):
+            clean_source_url(bad)
+
+
+def save_call(**args) -> AIMessage:
+    return AIMessage("", tool_calls=[{"name": "save_recipe", "id": "call-save", "type": "tool_call", "args": args}])
+
+
+async def test_a_user_recipe_keeps_its_steps_and_link_and_the_search_shows_them(context):
+    link = "https://www.youtube.com/watch?v=abcdefghijk"
+    ingredients = [{"food_id": "lentejas_cocidas", "grams": 600}, {"food_id": "chorizo", "grams": 60}]
+    steps = ["Sofríe el chorizo.", "Añade las lentejas y calienta 10 minutos."]
+    coach = [
+        save_call(name="Lentejas del vídeo", servings=3, ingredients=ingredients, steps=steps, source_url=link),
+        tool_call("search_recipes", query="lentejas del video"),
+        AIMessage("Guardada."),
+    ]
+    state = await build_graph(FakeProvider(guardian=[OK], coach=coach), FOODS).ainvoke(
+        {"messages": [HumanMessage("Guárdala")]}, context=context
+    )
+    saved, found = results(state)
+    assert saved["guardada"]["pasos"] == steps and saved["guardada"]["enlace"] == link
+    [card] = found["recetas"]
+    assert card["pasos"] == steps and card["enlace"] == link
+    [product] = await context.store.get_products(USER)
+    assert product.steps == tuple(steps) and product.source_url == link
+
+
+async def test_a_recipe_with_a_bad_link_is_not_saved(context):
+    ingredients = [{"food_id": "lentejas_cocidas", "grams": 600}]
+    coach = [save_call(name="Mala", servings=2, ingredients=ingredients, source_url="javascript:x"),
+             AIMessage("No he podido guardarla.")]  # fmt: skip
+    state = await build_graph(FakeProvider(guardian=[OK], coach=coach), FOODS).ainvoke(
+        {"messages": [HumanMessage("Guárdala")]}, context=context
+    )
+    [result] = results(state)
+    assert "https" in result["error"]
+    assert await context.store.get_products(USER) == []

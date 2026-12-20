@@ -26,6 +26,8 @@ class HouseholdRecipe(BaseModel):
     name: str
     servings: int = Field(gt=0)
     ingredients: dict[str, float]
+    steps: tuple[str, ...] = ()  # preparation steps, written for Mojo Picón (never copied from a source)
+    source_url: str = ""  # where the recipe came from (a YouTube video, a web page): shown, never fetched
     added_by: str | None  # uid; None once that member has left
     added_at: datetime
 

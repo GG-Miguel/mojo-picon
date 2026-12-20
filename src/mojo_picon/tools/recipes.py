@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, Field
@@ -35,6 +36,9 @@ USER_PREFIX = "mireceta_"
 CATEGORY = "recetas"
 USER_CATEGORY = "mis_recetas"
 HOUSEHOLD_CATEGORY = "recetas_casa"
+MAX_STEPS = 10
+MAX_STEP_CHARS = 200
+MAX_URL_CHARS = 500
 
 
 class RecipeError(ValueError):
@@ -113,19 +117,50 @@ def user_recipe_id(name: str) -> str:
     return USER_PREFIX + _slug(name)
 
 
-def build_user_recipe(name: str, servings: int, ingredients: dict[str, float], foods: dict[str, Food]) -> Food:
-    """A user's own recipe as a Food, ready to store with their products. It keeps its ingredients."""
+def clean_steps(steps: list[str] | tuple[str, ...] | None) -> tuple[str, ...]:
+    """Preparation steps as saved: blank ones dropped, spaces collapsed, at most MAX_STEPS short steps."""
+    out = tuple(" ".join(s.split()) for s in steps or () if s and s.strip())
+    if len(out) > MAX_STEPS:
+        raise RecipeError(f"como mucho {MAX_STEPS} pasos")
+    if any(len(s) > MAX_STEP_CHARS for s in out):
+        raise RecipeError(f"cada paso, como mucho {MAX_STEP_CHARS} caracteres")
+    return out
+
+
+def clean_source_url(url: str | None) -> str:
+    """The link a recipe came from: https only, at most MAX_URL_CHARS. It is shown, never fetched."""
+    url = (url or "").strip()
+    if not url:
+        return ""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname or len(url) > MAX_URL_CHARS or any(c.isspace() for c in url):
+        raise RecipeError(f"el enlace debe empezar por https:// y tener como mucho {MAX_URL_CHARS} caracteres")
+    return url
+
+
+def build_user_recipe(name: str, servings: int, ingredients: dict[str, float], foods: dict[str, Food],
+                      steps: list[str] | tuple[str, ...] | None = None, source_url: str = "") -> Food:  # fmt: skip
+    """A user's own recipe as a Food, ready to store with their products. It keeps its ingredients,
+    its steps and the link it came from."""
     food = to_food(user_recipe_id(name), name, servings, ingredients, foods, category=USER_CATEGORY,
                    source="receta del usuario (ingredientes de la tabla)")  # fmt: skip
-    return food.model_copy(update={"ingredients": tuple(ingredients.items())})
+    return food.model_copy(update={"ingredients": tuple(ingredients.items()), "steps": clean_steps(steps),
+                                   "source_url": clean_source_url(source_url)})  # fmt: skip
 
 
 def build_household_recipe(
-    name: str, servings: int, ingredients: dict[str, float], foods: dict[str, Food], now: datetime
+    name: str,
+    servings: int,
+    ingredients: dict[str, float],
+    foods: dict[str, Food],
+    now: datetime,
+    steps: list[str] | tuple[str, ...] | None = None,
+    source_url: str = "",
 ) -> HouseholdRecipe:
     """A household recipe, checked against the table as any recipe (the store sets who added it)."""
     food = to_food(HOUSEHOLD_PREFIX + _slug(name), name, servings, ingredients, foods)
     return HouseholdRecipe(id=food.id, name=food.name, servings=servings, ingredients=dict(ingredients),
+                           steps=clean_steps(steps), source_url=clean_source_url(source_url),
                            added_by=None, added_at=now)  # fmt: skip
 
 
@@ -149,6 +184,7 @@ class CatalogEntry:
     steps: tuple[str, ...] = ()
     tags: tuple[str, ...] = ()
     household: HouseholdRecipe | None = None
+    source_url: str = ""  # own and household recipes: where it came from (shown as a link, never fetched)
 
 
 async def recipe_catalog(user: UserContext, store: Store, foods: dict[str, Food]) -> list[CatalogEntry]:
@@ -160,12 +196,13 @@ async def recipe_catalog(user: UserContext, store: Store, foods: dict[str, Food]
     for product in await store.get_products(user):
         if product.category == USER_CATEGORY:
             servings = round(product.max_portion_g / product.serving_g) if product.serving_g else None
-            entries.append(CatalogEntry("mia", product, servings, dict(product.ingredients), tags=("mis recetas",)))
+            entries.append(CatalogEntry("mia", product, servings, dict(product.ingredients), product.steps,
+                                        ("mis recetas",), source_url=product.source_url))  # fmt: skip
     for recipe in await store.list_household_recipes(user):
         food = household_food(recipe, foods)
         if food is not None:
-            entries.append(CatalogEntry("casa", food, recipe.servings, dict(recipe.ingredients),
-                                        tags=("de casa",), household=recipe))  # fmt: skip
+            entries.append(CatalogEntry("casa", food, recipe.servings, dict(recipe.ingredients), recipe.steps,
+                                        ("de casa",), recipe, recipe.source_url))  # fmt: skip
     return entries
 
 

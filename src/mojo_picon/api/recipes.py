@@ -45,6 +45,7 @@ class RecipeCard(BaseModel):
     ingredients: list[Ingredient]
     steps: list[str]
     tags: list[str]
+    source_url: str | None = None  # where the recipe came from (a YouTube video…): a link, never fetched
     added_by: str | None = None  # household recipes: a member's display name, or «antiguo miembro»
     can_delete: bool = False
 
@@ -75,6 +76,7 @@ def _card(entry: CatalogEntry, foods: Mapping[str, Food], mine: frozenset, house
         ingredients=ingredients,
         steps=list(entry.steps),
         tags=list(entry.tags),
+        source_url=entry.source_url or None,
     )
     if entry.household is not None and household is not None:
         author = household.members.get(entry.household.added_by or "")

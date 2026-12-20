@@ -149,3 +149,27 @@ async def test_an_own_recipe_is_shared_as_a_copy_and_stays_private(context):
     assert [p.id for p in await context.store.get_products(MIGUEL)] == ["mireceta_mis_garbanzos"]
     assert await context.store.get_products(NOELIA) == []  # her own products are untouched
     assert [r.id for r in await context.store.list_household_recipes(NOELIA)] == ["casa_mis_garbanzos"]
+
+
+async def test_steps_and_link_go_with_a_household_recipe_and_with_a_shared_copy(context):
+    link = "https://youtu.be/abcdefghijk"
+    own = build_user_recipe("Mis garbanzos", 2, {"garbanzos_cocidos": 400}, FOODS, ["Calienta los garbanzos."], link)
+    await context.store.save_product(MIGUEL, own)
+    ingredients = [{"food_id": f, "grams": g} for f, g in LENTEJAS.items()]
+    steps = ["Sofríe el chorizo.", "Añade las lentejas."]
+    coach = [
+        call("save_household_recipe", name="Lentejas de casa", servings=3, ingredients=ingredients, steps=steps),
+        tool_call("share_recipe_with_household", "c2", food_id="mireceta_mis_garbanzos"),
+        AIMessage("Hecho."),
+    ]
+    state = await build_graph(FakeProvider(guardian=[OK], coach=coach), FOODS).ainvoke(
+        {"messages": [HumanMessage("Guárdalas para casa")]}, context=context
+    )
+    saved, shared = results(state)
+    assert saved["guardada_en_casa"]["pasos"] == ["Sofríe el chorizo.", "Añade las lentejas."]
+    assert shared["compartida_con_casa"]["pasos"] == ["Calienta los garbanzos."]
+    assert shared["compartida_con_casa"]["enlace"] == link
+    seen_by_noelia = {r.id: r for r in await context.store.list_household_recipes(NOELIA)}
+    assert seen_by_noelia["casa_mis_garbanzos"].source_url == link
+    catalog = {e.food.id: e for e in await recipe_catalog(NOELIA, context.store, FOODS)}
+    assert catalog["casa_lentejas_de_casa"].steps == ("Sofríe el chorizo.", "Añade las lentejas.")

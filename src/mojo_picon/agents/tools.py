@@ -12,6 +12,7 @@ numbers in these results to check the origin of the numbers in the answer (ADR-1
 import json
 from dataclasses import asdict
 from datetime import UTC, datetime
+from typing import Annotated
 
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
@@ -276,6 +277,12 @@ def _recipe_card(food, recipe, foods: dict, allergens: frozenset) -> dict:
             foods[f].name: round(g / recipe.servings) for f, g in recipe.ingredients.items() if f in foods
         }
         card["etiquetas"] = list(recipe.tags)
+    # own and household recipes: their steps and link (a user's own recipe keeps them on its Food)
+    steps = getattr(recipe, "steps", ()) or food.steps
+    if steps:
+        card["pasos"] = list(steps)
+    if link := getattr(recipe, "source_url", "") or food.source_url:
+        card["enlace"] = link
     return card
 
 
@@ -312,14 +319,29 @@ class RecipeIngredient(BaseModel):
     grams: float = Field(gt=0, description="gramos de este ingrediente en la receta entera")
 
 
+STEPS_DESCRIPTION = (
+    "pasos de preparación, breves y con tus palabras (nunca copiados de un vídeo o una web), como mucho 10; "
+    "confírmalos con el usuario junto con los ingredientes"
+)
+SOURCE_URL_DESCRIPTION = "enlace de donde viene la receta (p. ej. el vídeo de YouTube), si lo hay; solo se muestra"
+
+
 @tool
-async def save_recipe(name: str, servings: int, ingredients: list[RecipeIngredient], runtime: ToolRuntime) -> str:
+async def save_recipe(
+    name: str,
+    servings: int,
+    ingredients: list[RecipeIngredient],
+    runtime: ToolRuntime,
+    steps: Annotated[list[str] | None, Field(description=STEPS_DESCRIPTION)] = None,
+    source_url: Annotated[str, Field(description=SOURCE_URL_DESCRIPTION)] = "",
+) -> str:
     """Guarda una receta propia del usuario en «Mis recetas», SOLO después de que el usuario haya
-    confirmado los ingredientes, sus gramos (de la receta entera) y el número de raciones. Busca antes
-    cada ingrediente con search_food. Los nutrientes y alérgenos los calcula el código."""
+    confirmado los ingredientes, sus gramos (de la receta entera), el número de raciones y los pasos.
+    Busca antes cada ingrediente con search_food. Los nutrientes y alérgenos los calcula el código."""
     ctx = runtime.context
     try:
-        recipe = build_user_recipe(name, servings, {i.food_id: i.grams for i in ingredients}, ctx.foods)
+        grams = {i.food_id: i.grams for i in ingredients}
+        recipe = build_user_recipe(name, servings, grams, ctx.foods, steps, source_url)
         existing = {p.id for p in await ctx.store.get_products(ctx.user)}
         if recipe.id not in existing and len(existing) >= MAX_PRODUCTS:
             raise RecipeError(f"ya tienes {MAX_PRODUCTS} productos y recetas guardados")
@@ -336,15 +358,22 @@ def _now() -> datetime:
 
 @tool
 async def save_household_recipe(
-    name: str, servings: int, ingredients: list[RecipeIngredient], runtime: ToolRuntime
+    name: str,
+    servings: int,
+    ingredients: list[RecipeIngredient],
+    runtime: ToolRuntime,
+    steps: Annotated[list[str] | None, Field(description=STEPS_DESCRIPTION)] = None,
+    source_url: Annotated[str, Field(description=SOURCE_URL_DESCRIPTION)] = "",
 ) -> str:
     """Guarda una receta en las «recetas de casa», que ve también su pareja, SOLO después de que el
-    usuario haya confirmado el nombre, los ingredientes con sus gramos (de la receta entera) y las
-    raciones. Busca antes cada ingrediente con search_food. Para compartir una receta propia que ya está
-    en «mis recetas», usa share_recipe_with_household. Los nutrientes y alérgenos los calcula el código."""
+    usuario haya confirmado el nombre, los ingredientes con sus gramos (de la receta entera), las
+    raciones y los pasos. Busca antes cada ingrediente con search_food. Para compartir una receta propia
+    que ya está en «mis recetas», usa share_recipe_with_household. Los nutrientes y alérgenos los calcula
+    el código."""
     ctx = runtime.context
     try:
-        recipe = build_household_recipe(name, servings, {i.food_id: i.grams for i in ingredients}, ctx.foods, _now())
+        grams = {i.food_id: i.grams for i in ingredients}
+        recipe = build_household_recipe(name, servings, grams, ctx.foods, _now(), steps, source_url)
         saved = await ctx.store.save_household_recipe(ctx.user, recipe, _now())
     except (RecipeError, HouseholdError) as e:
         return _json({"error": str(e)})
@@ -364,7 +393,8 @@ async def share_recipe_with_household(food_id: str, runtime: ToolRuntime) -> str
         return _json({"error": "esta receta se guardó sin ingredientes: vuelve a guardarla para compartirla"})
     servings = round(product.max_portion_g / product.serving_g)
     try:
-        recipe = build_household_recipe(product.name, servings, dict(product.ingredients), ctx.foods, _now())
+        recipe = build_household_recipe(product.name, servings, dict(product.ingredients), ctx.foods, _now(),
+                                        product.steps, product.source_url)  # fmt: skip
         saved = await ctx.store.save_household_recipe(ctx.user, recipe, _now())
     except (RecipeError, HouseholdError) as e:
         return _json({"error": str(e)})

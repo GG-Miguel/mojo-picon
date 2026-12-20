@@ -137,12 +137,15 @@ async def test_the_recipe_book_has_the_library_with_figures_by_code(api):
 async def test_a_household_recipe_is_listed_for_both_and_only_its_author_or_the_owner_deletes_it(api, store):
     await make_couple(api)
     now = datetime(2026, 12, 14, tzinfo=UTC)
-    recipe = build_household_recipe("Lentejas de casa", 3, {"lentejas_cocidas": 600, "chorizo": 60}, FOODS, now)
+    link = "https://www.youtube.com/watch?v=abcdefghijk"
+    recipe = build_household_recipe("Lentejas de casa", 3, {"lentejas_cocidas": 600, "chorizo": 60}, FOODS, now,
+                                    ["Sofríe el chorizo.", "Añade las lentejas."], link)  # fmt: skip
     await store.save_household_recipe(UserContext(uid="noelia"), recipe, now)
 
     for uid in ("miguel", "noelia"):
         [card] = [c for c in (await api.get("/recipes", headers=auth(uid))).json()["recipes"] if c["kind"] == "casa"]
         assert card["added_by"] == "Noelia" and card["serving"]["grams"] == 220
+        assert card["steps"] == ["Sofríe el chorizo.", "Añade las lentejas."] and card["source_url"] == link
         assert card["can_delete"] is True  # Noelia added it; Miguel is the owner
     assert all(
         c["kind"] == "biblioteca" for c in (await api.get("/recipes", headers=auth("intrusa"))).json()["recipes"]
