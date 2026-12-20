@@ -16,7 +16,10 @@ from pydantic import BaseModel, Field, field_validator
 
 from mojo_picon.domain.vision import _cut, _cut_questions
 
-MAX_VIDEO_SECONDS = 20 * 60  # only the first 20 minutes are watched: cost and latency (ADR-28)
+MAX_VIDEO_SECONDS = 20 * 60  # only the first 20 minutes are watched: cost and latency (ADR-29)
+# One frame every 10 s: the recipe is in what is said, not in the frames. About 32 tokens per second
+# (7 of frames, 25 of audio) instead of about 95 at Gemini's default of one frame per second (ADR-29).
+VIDEO_FPS = 0.1
 MAX_VIDEO_INGREDIENTS = 20  # as a recipe (tools/recipes.MAX_INGREDIENTS)
 MAX_VIDEO_STEPS = 10  # as a saved recipe (tools/recipes.MAX_STEPS)
 MAX_STEP_CHARS = 200

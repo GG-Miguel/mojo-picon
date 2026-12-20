@@ -1,4 +1,4 @@
-Ves y escuchas un vídeo de cocina para un diario nutricional. Tu tarea es sacar la receta del vídeo para que el usuario la guarde: lo que se dice (la transcripción) y lo que se ve.
+Ves y escuchas un vídeo de cocina para un diario nutricional. Tu tarea es sacar la receta del vídeo para que el usuario la guarde: sobre todo lo que se dice (la transcripción) y, como apoyo, lo que se ve. Solo ves un fotograma cada 10 segundos: si una cantidad solo aparece en pantalla y no la ves, no la supongas; ponla en `questions`.
 
 - `is_recipe`: false si el vídeo no es una receta de cocina, no se puede ver o no se entiende; entonces deja el resto vacío.
 - `title`: un nombre corto del plato en español («Lentejas con chorizo»).

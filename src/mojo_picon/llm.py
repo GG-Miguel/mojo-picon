@@ -222,12 +222,13 @@ class LiteLLMProvider:
         return self._cache[role]
 
 
-def youtube_part(models: ModelProvider, url: str, max_seconds: int) -> dict:
+def youtube_part(models: ModelProvider, url: str, max_seconds: int, fps: float) -> dict:
     """A message part with a public YouTube video, as each gateway passes it to Gemini, which fetches
-    the video itself: our servers never download it. Only its first `max_seconds` are watched, at low
-    resolution (the frames matter less than what is said). Checked offline on 2026-12-20: LangChain's
-    Gemini client takes a "media" part and LiteLLM a "file" part; neither takes the other's."""
-    clip = {"start_offset": "0s", "end_offset": f"{max_seconds}s"}
+    the video itself: our servers never download it. Only its first `max_seconds` are watched, `fps`
+    frames per second at low resolution (the frames matter less than what is said). Checked offline on
+    2026-12-20: LangChain's Gemini client takes a "media" part and LiteLLM a "file" part; neither takes
+    the other's; both pass the clip and the frame rate on to Gemini as video_metadata."""
+    clip = {"start_offset": "0s", "end_offset": f"{max_seconds}s", "fps": fps}
     if isinstance(models, GeminiProvider):
         return {"type": "media", "file_uri": url, "mime_type": "video/mp4", "video_metadata": clip}
     return {"type": "file", "file": {"file_id": url, "format": "video/mp4", "detail": "low", "video_metadata": clip}}

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from mojo_picon.domain.video import MAX_VIDEO_SECONDS, VIDEO_CLOSE, VIDEO_OPEN, VideoRecipe
+from mojo_picon.domain.video import MAX_VIDEO_SECONDS, VIDEO_CLOSE, VIDEO_FPS, VIDEO_OPEN, VideoRecipe
 from mojo_picon.llm import ModelProvider, Role, youtube_part
 from mojo_picon.prompts import load_prompt
 from mojo_picon.tools.food_search import FoodIndex
@@ -18,11 +18,12 @@ from mojo_picon.vision.extractor import PhotoSummary
 
 
 async def extract_video(models: ModelProvider, url: str) -> VideoRecipe:
-    """One multimodal call with structured output over the first MAX_VIDEO_SECONDS of the video."""
+    """One multimodal call with structured output over the first MAX_VIDEO_SECONDS of the video, one
+    frame every 10 s (VIDEO_FPS): mostly what is said."""
     message = HumanMessage(
         content=[
             {"type": "text", "text": "Saca la receta de este vídeo de cocina."},
-            youtube_part(models, url, MAX_VIDEO_SECONDS),
+            youtube_part(models, url, MAX_VIDEO_SECONDS, VIDEO_FPS),
         ]
     )
     model = models.get(Role.VIDEO).with_structured_output(VideoRecipe)
