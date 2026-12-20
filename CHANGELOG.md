@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Faster cold starts (the service scales to zero): Cloud Run's startup CPU boost is on, the project's own code is compiled to bytecode in the image, and after startup a background task builds the guardian's and the Coach's models, so the first message no longer waits for the model gateway's imports (about 13 s on a cold instance). `minScale` stays at 0 (no cost when idle).
 - Web app redesign (#43): tab bar on phones with «Hoy» as its own tab, account menu, new chat composer with suggestions, «Atlántico» palette and a dark theme that follows the device, self-hosted Bricolage Grotesque font.
 
+### Fixed
+- Photo analysis: the vision extractor now gets its result as a tool call (`method="function_calling"`) instead of in Gemini's JSON mode. In live calls on 2026-12-20, JSON mode ran away inside a number in 1 of 16 calls (a nutrition table's sugars «0.5574000000…» up to the 4,096-token limit). The cut answer still parsed, with fiber and salt left at 0. As a tool call, 0 of 16 ran away, the values read from 10 real nutrition tables were the same, and each call sent about 750 fewer input tokens (specs/functional-spec.md, UC-03).
+
 ## [0.3.0] - 2026-12-13
 
 Changes after v0.2.0 (2026-12-06 … 2026-12-13): the shared household with its shopping list, the fixes for LiteLLM 1.112+ and Langfuse 5, and dependency updates. `main` received #24 and #27 directly; #36 reconciled it with `develop`, and #37 brought the rest to `main`.

@@ -30,6 +30,11 @@ ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 # decoded at full size, so their limit is lower.
 MAX_PIXELS = {"JPEG": 50_000_000, "PNG": 16_000_000, "WEBP": 16_000_000}
 Image.MAX_IMAGE_PIXELS = max(MAX_PIXELS.values())  # Pillow's own guard, as a second barrier
+# The result comes back as a tool call, not in JSON mode (`responseJsonSchema`). On 2026-12-20, Gemini 3.8
+# Flash through LiteLLM in JSON mode wrote a nutrition table's sugars as «0.5574000000…» until the output
+# limit (finish_reason: length); the cut JSON still parsed, with fiber and salt left at 0. As a tool call
+# no answer ran away (specs/functional-spec.md, UC-03). Recipe videos showed the same failure.
+STRUCTURED_METHOD = "function_calling"
 
 
 class InvalidImageError(ValueError):
@@ -72,7 +77,7 @@ async def extract(models: ModelProvider, jpeg: bytes) -> VisionResult:
             {"type": "image_url", "image_url": {"url": image_url}},
         ]
     )
-    model = models.get(Role.VISION).with_structured_output(VisionResult)
+    model = models.get(Role.VISION).with_structured_output(VisionResult, method=STRUCTURED_METHOD)
     result = await model.ainvoke([SystemMessage(load_prompt("vision")), message])
     if not isinstance(result, VisionResult):
         raise ValueError("the vision model did not return the expected structure")

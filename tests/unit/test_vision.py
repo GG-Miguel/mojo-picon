@@ -104,6 +104,8 @@ async def test_chat_with_photo_streams_the_vision_step_and_never_stores_the_imag
     vision_input = models.get(Role.VISION).received[0][1].content[1]["image_url"]["url"]
     sent = Image.open(io.BytesIO(__import__("base64").b64decode(vision_input.split(",", 1)[1])))
     assert not sent.getexif()
+    # A tool call, not JSON mode: in JSON mode Gemini ran away inside a number (STRUCTURED_METHOD)
+    assert models.get(Role.VISION).structured_options == [{"method": "function_calling"}]
     coach_prompt = models.get(Role.COACH).received[0]
     assert "pechuga" in coach_prompt[-1].text and "data:image" not in coach_prompt[-1].text
     # Nothing of the image is kept in the session

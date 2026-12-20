@@ -17,10 +17,11 @@ from mojo_picon.llm import Role
 
 class ScriptedChatModel(BaseChatModel):
     """Returns the scripted answers in order: AIMessages for chat calls, objects (or exceptions)
-    for structured-output calls. Records the messages it received."""
+    for structured-output calls. Records the messages it received and the structured-output options."""
 
     script: list[Any] = Field(default_factory=list)
     received: list[list[BaseMessage]] = Field(default_factory=list)
+    structured_options: list[dict[str, Any]] = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -44,6 +45,8 @@ class ScriptedChatModel(BaseChatModel):
         return self
 
     def with_structured_output(self, schema, **kwargs):
+        self.structured_options.append(kwargs)
+
         def answer(messages):
             self.received.append(list(messages))
             return self._next()
