@@ -1,6 +1,6 @@
 # Importing a recipe (Instagram, a web page or a screenshot)
 
-**Status:** proposal (2026-12-13). This is step 2 of the household work, together with household recipes ([shared-household.md](shared-household.md#build-order)). Nothing here is built yet. When accepted, UC-15 moves to [functional-spec.md](functional-spec.md) and ADR-28 to [decisions.md](decisions.md).
+**Status:** proposal (2026-12-13). This is step 2 of the household work, together with household recipes ([shared-household.md](shared-household.md#build-order)). **Built** (2026-12-20): importing from a **YouTube link** and saving steps with a recipe ([functional-spec.md, UC-12](functional-spec.md#uc-12--my-recipes-mis-recetas), [ADR-29](decisions.md#adr-29)). Instagram, web pages and screenshots are not built yet. When accepted, UC-15 moves to [functional-spec.md](functional-spec.md) and ADR-28 to [decisions.md](decisions.md).
 
 ## Goal
 
@@ -56,7 +56,7 @@ Many recipe sites publish the ingredients as structured data (`schema.org/Recipe
 
 ## Copyright
 
-A list of ingredients with quantities is a fact, not a protected text. The author's description, steps and photos are protected. That is why only the ingredients and the link are kept: the original post stays the place to read the recipe. The same rule already applies to web and YouTube recipes in UC-12 («ingredients and link only, never the text»).
+A list of ingredients with quantities is a fact, not a protected text. The author's description, wording and photos are protected. That is why the ingredients and the link are kept, and the steps only as a short summary in Mojo's own words (ADR-29), never the author's text or a video's transcription: the original post stays the place to read or watch the recipe.
 
 ## Data model
 

@@ -21,7 +21,8 @@ export function PrivacyPolicy({ contact }: { contact: string }) {
         <b>Qué datos guardamos.</b> Tu cuenta (email o cuenta de Google), tu perfil (edad, sexo, peso, altura,
         actividad, objetivo y alergias), lo que registras (comidas, entrenamientos, productos y recetas) y las
         conversaciones recientes. Las fotos no se guardan: se analizan en el momento y se les quitan los
-        metadatos, como la ubicación.
+        metadatos, como la ubicación. Si pegas el enlace de un vídeo de YouTube, el modelo de IA de Google
+        lo ve para sacar la receta; del vídeo solo se guarda el enlace, y solo si guardas la receta.
       </p>
       <p>
         <b>Si compartes un hogar.</b> Tu pareja ve el nombre que elijas para el hogar, la lista de la compra
