@@ -10,11 +10,12 @@ the table, the steps and the link). The model's output is data, not instructions
 from __future__ import annotations
 
 import re
+from typing import Annotated
 from urllib.parse import parse_qs, urlsplit
 
 from pydantic import BaseModel, Field, field_validator
 
-from mojo_picon.domain.vision import _cut, _cut_questions
+from mojo_picon.domain.vision import MAX_QUESTION_CHARS, MAX_QUESTIONS, _cut
 
 MAX_VIDEO_SECONDS = 20 * 60  # only the first 20 minutes are watched: cost and latency (ADR-29)
 # One frame every 10 s: the recipe is in what is said, not in the frames. About 32 tokens per second
@@ -58,52 +59,85 @@ def youtube_url(text: str) -> str | None:
     return None
 
 
+# The limits are also in the JSON schema sent to Gemini (maxLength, maxItems): on 2026-12-20 the first
+# real call looped inside `title` («…sano y feliz con una dieta equilibrada…») until it ran out of output
+# tokens, and the JSON arrived cut, without ingredients. The validators still cut, before validation,
+# whatever a model sends beyond them, so a draft is cut, never rejected.
+def _text(value: object, limit: int) -> object:
+    return _cut(value, limit) if isinstance(value, str) else value
+
+
+def _texts(value: object, limit: int, count: int) -> object:
+    if not isinstance(value, list):
+        return value
+    return [_cut(v, limit) if isinstance(v, str) else v for v in value if not isinstance(v, str) or v.strip()][:count]
+
+
 class VideoIngredient(BaseModel):
     """An ingredient heard or seen in the video, with its quantity as said there."""
 
-    food: str = Field(description="nombre genérico del alimento en español, como en una tabla de composición")
-    quantity: str = Field(default="", description="la cantidad tal como se dice o se ve: «200 g», «2 huevos»")
+    food: str = Field(
+        max_length=MAX_TITLE_CHARS,
+        description="nombre genérico del alimento en español, como en una tabla de composición (pocas palabras)",
+    )
+    quantity: str = Field(
+        default="",
+        max_length=MAX_QUANTITY_CHARS,
+        description="la cantidad tal como se dice o se ve: «200 g», «2 huevos»",
+    )
     grams: float | None = Field(
         default=None, ge=0, le=5000, description="gramos de la receta entera, solo si se dicen o se ven"
     )
 
-    @field_validator("food")
+    @field_validator("food", mode="before")
     @classmethod
-    def _short_food(cls, value: str) -> str:
-        return _cut(value, MAX_TITLE_CHARS)
+    def _short_food(cls, value: object) -> object:
+        return _text(value, MAX_TITLE_CHARS)
 
-    @field_validator("quantity")
+    @field_validator("quantity", mode="before")
     @classmethod
-    def _short_quantity(cls, value: str) -> str:
-        return _cut(value, MAX_QUANTITY_CHARS)
+    def _short_quantity(cls, value: object) -> object:
+        return _text(value, MAX_QUANTITY_CHARS)
+
+
+Step = Annotated[str, Field(max_length=MAX_STEP_CHARS)]
+Question = Annotated[str, Field(max_length=MAX_QUESTION_CHARS)]
 
 
 class VideoRecipe(BaseModel):
     """What the model takes from the video: a recipe draft for the user to confirm."""
 
     is_recipe: bool = Field(description="false si el vídeo no es una receta de cocina o no se puede ver")
-    title: str = Field(default="", description="nombre corto del plato, en español")
+    title: str = Field(
+        default="", max_length=MAX_TITLE_CHARS, description="nombre corto del plato, en español, como mucho 8 palabras"
+    )
     servings: int | None = Field(default=None, ge=1, le=12, description="raciones, solo si se dicen")
-    ingredients: list[VideoIngredient] = Field(default_factory=list)
-    steps: list[str] = Field(default_factory=list, description="pasos breves, con tus palabras")
-    questions: list[str] = Field(default_factory=list, description="lo que el vídeo no deja claro")
+    ingredients: list[VideoIngredient] = Field(default_factory=list, max_length=MAX_VIDEO_INGREDIENTS)
+    steps: list[Step] = Field(
+        default_factory=list,
+        max_length=MAX_VIDEO_STEPS,
+        description="pasos breves, una frase cada uno, con tus palabras",
+    )
+    questions: list[Question] = Field(
+        default_factory=list, max_length=MAX_QUESTIONS, description="lo que el vídeo no deja claro"
+    )
 
-    @field_validator("title")
+    @field_validator("title", mode="before")
     @classmethod
-    def _short_title(cls, value: str) -> str:
-        return _cut(value, MAX_TITLE_CHARS)
+    def _short_title(cls, value: object) -> object:
+        return _text(value, MAX_TITLE_CHARS)
 
-    @field_validator("ingredients")
+    @field_validator("ingredients", mode="before")
     @classmethod
-    def _few_ingredients(cls, value: list[VideoIngredient]) -> list[VideoIngredient]:
-        return value[:MAX_VIDEO_INGREDIENTS]
+    def _few_ingredients(cls, value: object) -> object:
+        return value[:MAX_VIDEO_INGREDIENTS] if isinstance(value, list) else value
 
-    @field_validator("steps")
+    @field_validator("steps", mode="before")
     @classmethod
-    def _short_steps(cls, value: list[str]) -> list[str]:
-        return [_cut(s, MAX_STEP_CHARS) for s in value if s.strip()][:MAX_VIDEO_STEPS]
+    def _short_steps(cls, value: object) -> object:
+        return _texts(value, MAX_STEP_CHARS, MAX_VIDEO_STEPS)
 
-    @field_validator("questions")
+    @field_validator("questions", mode="before")
     @classmethod
-    def _short_questions(cls, value: list[str]) -> list[str]:
-        return _cut_questions(value)
+    def _short_questions(cls, value: object) -> object:
+        return _texts(value, MAX_QUESTION_CHARS, MAX_QUESTIONS)

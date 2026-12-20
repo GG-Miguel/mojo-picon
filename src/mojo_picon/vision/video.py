@@ -16,6 +16,13 @@ from mojo_picon.prompts import load_prompt
 from mojo_picon.tools.food_search import FoodIndex
 from mojo_picon.vision.extractor import PhotoSummary
 
+# The draft comes back as a tool call, not in JSON mode. Measured on 2026-12-20 with Gemini 3.8 Flash
+# through LiteLLM: in JSON mode (responseJsonSchema) it looped inside a text field («…sano y feliz con
+# una dieta equilibrada…») until the output limit, and the arrays came back empty, in 4 of 4 calls on two
+# videos, even with maxLength in the schema and the title last; as a tool call the same video gave the
+# whole recipe (8 ingredients, 7 steps) in 10 s and about 1,000 output tokens.
+STRUCTURED_METHOD = "function_calling"
+
 
 async def extract_video(models: ModelProvider, url: str) -> VideoRecipe:
     """One multimodal call with structured output over the first MAX_VIDEO_SECONDS of the video, one
@@ -26,7 +33,7 @@ async def extract_video(models: ModelProvider, url: str) -> VideoRecipe:
             youtube_part(models, url, MAX_VIDEO_SECONDS, VIDEO_FPS),
         ]
     )
-    model = models.get(Role.VIDEO).with_structured_output(VideoRecipe)
+    model = models.get(Role.VIDEO).with_structured_output(VideoRecipe, method=STRUCTURED_METHOD)
     result = await model.ainvoke([SystemMessage(load_prompt("video")), message])
     if not isinstance(result, VideoRecipe):
         raise ValueError("the video model did not return the expected structure")
