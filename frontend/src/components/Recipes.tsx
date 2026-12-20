@@ -63,7 +63,16 @@ export function Recipes({ token, onAskMojo }: { token: () => Promise<string>; on
   if (!recipes && !error) return <section className="p-5 text-stone-400">Cargando recetas…</section>
   return (
     <section className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <h2 className="text-2xl font-bold text-stone-800">Recetas</h2>
+      <div>
+        <h2 className="text-2xl font-bold text-stone-800">Recetas</h2>
+        <p className="mt-1 text-sm text-stone-500">
+          Para añadir una, pega en el chat el enlace de un vídeo de YouTube o cuéntale a Mojo los
+          ingredientes.{' '}
+          <button onClick={onAskMojo} className="font-medium text-picon underline">
+            Ir al chat
+          </button>
+        </p>
+      </div>
       <label className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-surface px-3 focus-within:border-picon/50">
         <SearchIcon className="h-4 w-4 shrink-0 text-stone-400" />
         <input
@@ -104,7 +113,7 @@ export function Recipes({ token, onAskMojo }: { token: () => Promise<string>; on
               <p>
                 {filter === 'casa'
                   ? 'Aún no hay recetas de casa. Cuéntale una a Mojo y dile «guárdala para casa»: la veréis los dos.'
-                  : 'Aún no has guardado recetas tuyas. Cuéntale a Mojo los ingredientes y las raciones.'}
+                  : 'Aún no has guardado recetas tuyas. Pega en el chat el enlace de un vídeo de YouTube o cuéntale a Mojo los ingredientes y las raciones.'}
               </p>
               <button onClick={onAskMojo} className="mt-3 font-medium text-picon underline">
                 Ir al chat
@@ -121,6 +130,15 @@ export function Recipes({ token, onAskMojo }: { token: () => Promise<string>; on
       </p>
     </section>
   )
+}
+
+function isYouTube(url: string) {
+  try {
+    const host = new URL(url).hostname
+    return host === 'youtu.be' || host === 'youtube.com' || host.endsWith('.youtube.com')
+  } catch {
+    return false
+  }
 }
 
 function Recipe({ recipe, onDelete }: { recipe: RecipeCard; onDelete: () => void }) {
@@ -197,6 +215,21 @@ function Recipe({ recipe, onDelete }: { recipe: RecipeCard; onDelete: () => void
                 ))}
               </ol>
             </div>
+          )}
+          {recipe.steps.length === 0 && recipe.kind !== 'biblioteca' && (
+            <p className="text-xs text-stone-500">
+              Sin pasos todavía: pídele a Mojo que te ayude a escribirlos y que vuelva a guardar la receta.
+            </p>
+          )}
+          {recipe.source_url?.startsWith('https://') && (
+            <a
+              href={recipe.source_url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="inline-block font-medium text-picon underline"
+            >
+              {isYouTube(recipe.source_url) ? 'Ver el vídeo original' : 'Ver la receta original'}
+            </a>
           )}
           {recipe.allergens.length > 0 && (
             <p className="text-xs text-stone-500">

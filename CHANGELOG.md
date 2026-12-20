@@ -5,11 +5,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Recipes from YouTube (ADR-29): paste a video link in the chat and Gemini watches it (mostly what is said: first 30 minutes, one frame every 10 s; measured about $0.014 for a 6-minute video, $0.026 for an 11-minute one and $0.043 for a 27-minute one, 10–17 s; at most about $0.05) to draft the recipe: ingredients matched with the food table, servings and short steps in Mojo's own words. You confirm before it is saved; only the ingredients, the steps and the link are kept, never the video or its transcription. New model role `video` (`MODEL_VIDEO`), with Gemini-only fallbacks.
+- Preparation steps for your own and household recipes (up to 10, written by you or drafted by Mojo and confirmed), copied when a recipe is shared, and an optional link to where it came from. The «Recetas» tab shows the steps, links to the original video and suggests asking Mojo when a recipe has none.
 - Household recipes («recetas de casa», specs/shared-household.md, step 2): save a recipe for both by chatting («guárdala para casa») or share a copy of one of your own; both members can find it and log «una ración». Only ingredients and servings are stored; nutrients and allergens are computed from the food table when read. The member who added it, or the owner, can delete it; a member who leaves is shown as «antiguo miembro». Coach tools `save_household_recipe` and `share_recipe_with_household`.
 - Web app: «Recetas» tab with the library, your recipes and your household's: search, filters, one serving's figures, ingredients per serving, steps and your allergens flagged. `GET /recipes` and `DELETE /household/recipes/{id}`.
 - Personal recipes keep their ingredients from now on, so they can be shared.
 
 ### Changed
+- The library's recipes have fuller steps: times, heat and how to tell when it is done.
 - Faster cold starts (the service scales to zero): Cloud Run's startup CPU boost is on, the project's own code is compiled to bytecode in the image, and after startup a background task builds the guardian's and the Coach's models, so the first message no longer waits for the model gateway's imports (about 13 s on a cold instance). `minScale` stays at 0 (no cost when idle).
 - Web app redesign (#43): tab bar on phones with «Hoy» as its own tab, account menu, new chat composer with suggestions, «Atlántico» palette and a dark theme that follows the device, self-hosted Bricolage Grotesque font.
 

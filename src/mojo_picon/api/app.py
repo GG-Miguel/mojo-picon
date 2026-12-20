@@ -45,6 +45,7 @@ from mojo_picon.auth import InvalidTokenError, TokenVerifier, UserContext, beare
 from mojo_picon.domain import Food, Profile
 from mojo_picon.domain.consent import CONSENT_VERSION, Consent
 from mojo_picon.domain.diary import Session, SessionMessage
+from mojo_picon.domain.video import youtube_url
 from mojo_picon.guardrails.number_origin import citations
 from mojo_picon.guardrails.output import FEEDBACK_NAME, RETRIEVAL_TOOL
 from mojo_picon.llm import ModelProvider
@@ -62,6 +63,7 @@ from mojo_picon.vision.extractor import (
     prepare_image,
     summarise,
 )
+from mojo_picon.vision.video import extract_video, summarise_video
 
 log = logging.getLogger(__name__)
 SESSION_MESSAGES = 10  # recent messages kept between turns (summary of older ones: milestone 2)
@@ -84,7 +86,7 @@ class AppDeps:
     expert_brief: str = ""
     brief_passages: Mapping[str, str] | None = None
     frontend_dir: Path | None = None  # compiled React app (frontend/dist), if served here
-    models: ModelProvider | None = None  # for the vision extractor (photos); None: photos rejected
+    models: ModelProvider | None = None  # for the vision and video extractors; None: photos rejected, videos ignored
     guides: GuideSearch | None = None  # guideline index (RAG); None: expert brief only
     production: bool = False  # no API docs and no trace links for users (security review 2026-10-16)
     auth_proxy_host: str | None = None  # <project>.firebaseapp.com: sign-in served from our domain (Safari)
@@ -300,6 +302,19 @@ async def _run_turn(
             yield sse(StepEvent(id="vision", label="Analizando la foto", status="done", detail=summary.label))
             text = f"{text}\n\n{summary.text}"
         jpeg = None  # drop the image as soon as it has been analysed
+    video = youtube_url(text) if deps.models is not None else None
+    if video is not None:
+        # A YouTube link: Gemini watches the video before the graph; only the recipe draft goes on, as data.
+        yield sse(StepEvent(id="video", label="Viendo el vídeo", status="start"))
+        try:
+            draft = summarise_video(await extract_video(deps.models, video), context.food_index, video)
+        except Exception:
+            log.exception("video failed")
+            yield sse(StepEvent(id="video", label="Viendo el vídeo", status="failed"))
+            yield sse(ErrorEvent(message="No he podido ver el vídeo. Pégame los ingredientes y te ayudo."))
+        else:
+            yield sse(StepEvent(id="video", label="Viendo el vídeo", status="done", detail=draft.label))
+            text = f"{text}\n\n{draft.text}"
     session = await deps.store.get_session(user, session_id) or Session(id=session_id, updated_at=datetime.now(UTC))
     history: list[BaseMessage] = [
         HumanMessage(m.content) if m.role == "user" else AIMessage(m.content) for m in session.messages

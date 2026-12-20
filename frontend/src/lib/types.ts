@@ -100,6 +100,7 @@ export type RecipeCard = {
   ingredients: { name: string; grams: number }[]
   steps: string[]
   tags: string[]
+  source_url: string | null
   added_by: string | null
   can_delete: boolean
 }

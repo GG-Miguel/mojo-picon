@@ -3,7 +3,7 @@
 #   está en la tabla (cocido cuando la tabla lo tiene cocido). Los nutrientes y los alérgenos los calcula
 #   el código (tools/recipes.py); nada se escribe a mano.
 # raciones: en cuántas raciones se reparte; una ración = gramos totales / raciones.
-# pasos: redactados para Mojo Picón, breves y sin copiar ninguna fuente.
+# pasos: redactados para Mojo Picón, sin copiar ninguna fuente: tiempos, fuego y cómo saber que está hecho.
 # validado: false hasta que el autor (o un dietista-nutricionista) las revise.
 - id: receta_lentejas_estofadas
   nombre: Lentejas estofadas con chorizo
@@ -11,9 +11,12 @@
   etiquetas: [comida, legumbres, alto_en_proteina]
   ingredientes: {lentejas_cocidas: 1000, chorizo: 80, patata_cocida: 300, zanahoria: 120, cebolla: 100, pimiento_rojo: 80, ajo: 10, aceite_oliva: 30}
   pasos:
-    - Sofríe la cebolla, el pimiento, el ajo y la zanahoria picados en el aceite.
-    - Añade el chorizo en rodajas y la patata en trozos, y cubre con agua.
-    - Incorpora las lentejas cocidas y deja hervir a fuego suave 15 minutos.
+    - Pica la cebolla, el pimiento, la zanahoria y el ajo en trozos pequeños.
+    - Calienta el aceite en una olla a fuego medio y sofríe las verduras 8-10 minutos, hasta que la cebolla esté blanda y transparente.
+    - Añade el chorizo en rodajas y rehoga 2 minutos para que suelte su color.
+    - Incorpora la patata en dados, cubre con agua (unos dos dedos por encima) y cuece 10 minutos.
+    - Añade las lentejas cocidas, escurridas y enjuagadas, y deja hervir a fuego suave 10-15 minutos, removiendo de vez en cuando.
+    - "Prueba de sal y deja reposar 5 minutos fuera del fuego: el caldo espesa un poco."
   validado: false
 - id: receta_garbanzos_espinacas
   nombre: Garbanzos con espinacas y huevo
@@ -21,9 +24,12 @@
   etiquetas: [comida, legumbres, alto_en_proteina]
   ingredientes: {garbanzos_cocidos: 800, espinacas_cocidas: 400, huevo_cocido: 200, tomate: 100, pan_blanco: 40, ajo: 10, aceite_oliva: 30}
   pasos:
-    - Fríe el pan y el ajo en el aceite y májalos con un poco de agua.
-    - Rehoga el tomate, añade las espinacas y los garbanzos con su caldo y el majado.
-    - Sirve con el huevo cocido en cuartos.
+    - Calienta el aceite en una sartén honda a fuego medio y dora el pan y el ajo laminado 2-3 minutos, sin que se quemen.
+    - Maja el pan y el ajo en un mortero con un chorrito de agua hasta tener una pasta.
+    - En la misma sartén, rehoga el tomate picado 5 minutos, hasta que pierda el agua.
+    - Añade las espinacas y los garbanzos escurridos con medio vaso de agua o de su caldo.
+    - Incorpora el majado, remueve y deja a fuego suave 8-10 minutos para que espese.
+    - Sirve con el huevo cocido en cuartos por encima.
   validado: false
 - id: receta_pollo_ajillo_arroz
   nombre: Pollo al ajillo con arroz
@@ -31,9 +37,12 @@
   etiquetas: [comida, cena, alto_en_proteina]
   ingredientes: {pechuga_pollo_plancha: 400, arroz_blanco_cocido: 400, ajo: 20, aceite_oliva: 20, limon: 20}
   pasos:
-    - Dora el pollo en dados con el aceite y los ajos laminados.
-    - Añade unas gotas de limón al final.
-    - Sirve con el arroz blanco.
+    - Corta la pechuga en dados de unos 3 cm y sécalos con papel de cocina; sala al gusto.
+    - Calienta el aceite a fuego medio-alto y dora los dados por todos los lados 6-8 minutos.
+    - Baja el fuego, añade el ajo laminado y saltea 1-2 minutos, hasta que esté dorado pero no quemado.
+    - "Comprueba que el pollo está hecho por dentro: al cortarlo no debe quedar rosado."
+    - Riega con el zumo de limón, remueve y retira del fuego.
+    - Sirve con el arroz blanco caliente.
   validado: false
 - id: receta_merluza_patatas
   nombre: Merluza a la plancha con patatas y ensalada
@@ -41,8 +50,12 @@
   etiquetas: [comida, cena, pescado, alto_en_proteina]
   ingredientes: {merluza: 400, patata_cocida: 400, ensalada_verde: 150, aceite_oliva: 20, ajo: 5, limon: 20}
   pasos:
-    - Haz la merluza a la plancha con un poco de aceite.
-    - Acompaña con patata cocida y la ensalada aliñada con el resto del aceite y el limón.
+    - Seca bien los lomos de merluza con papel de cocina y sálalos.
+    - Calienta una plancha o sartén a fuego medio-alto con unas gotas de aceite.
+    - "Pon la merluza por el lado de la piel 3-4 minutos y dale la vuelta otros 2-3 minutos: está hecha cuando se separa en láminas."
+    - Mientras, calienta la patata cocida en dados.
+    - Aliña la ensalada con el resto del aceite, el limón, el ajo muy picado y sal.
+    - Sirve el pescado con la patata y la ensalada.
   validado: false
 - id: receta_macarrones_atun
   nombre: Macarrones con atún y tomate
@@ -50,8 +63,11 @@
   etiquetas: [comida, pasta, alto_en_proteina]
   ingredientes: {pasta_cocida: 400, atun_natural: 160, salsa_tomate: 200, cebolla: 60, parmesano: 20, aceite_oliva: 10}
   pasos:
-    - Pocha la cebolla en el aceite y añade la salsa de tomate y el atún escurrido.
-    - Mezcla con la pasta cocida y espolvorea el queso.
+    - Si la pasta no está cocida, cuécela en agua con sal el tiempo que indique el paquete y escúrrela.
+    - Pica la cebolla fina y póchala en el aceite a fuego medio-bajo 8 minutos, hasta que esté blanda.
+    - Añade la salsa de tomate y deja que se caliente 3-4 minutos.
+    - Incorpora el atún escurrido y desmigado, y remueve 1 minuto.
+    - Mezcla la salsa con la pasta caliente y sirve con el queso rallado por encima.
   validado: false
 - id: receta_pisto_huevo
   nombre: Pisto con huevo y pan integral
@@ -59,9 +75,12 @@
   etiquetas: [cena, verduras, alto_en_proteina]
   ingredientes: {calabacin: 200, pimiento_rojo: 100, pimiento_verde: 100, cebolla: 100, tomate: 300, huevo: 240, pan_integral: 80, aceite_oliva: 20}
   pasos:
-    - Pocha las verduras picadas en el aceite y añade el tomate hasta que espese.
-    - Cuaja los huevos encima del pisto.
-    - Acompaña con el pan.
+    - Pica la cebolla, los pimientos y el calabacín en dados pequeños y del mismo tamaño.
+    - Pocha la cebolla y los pimientos en el aceite a fuego medio-bajo 10 minutos.
+    - Añade el calabacín y cocina 5 minutos más.
+    - Incorpora el tomate triturado, sala y deja a fuego suave 15-20 minutos, removiendo, hasta que espese.
+    - Haz cuatro huecos en el pisto, casca un huevo en cada uno, tapa y deja 4-5 minutos, hasta que la clara esté cuajada.
+    - Sirve con el pan integral.
   validado: false
 - id: receta_revuelto_champinones_gambas
   nombre: Revuelto de champiñones y gambas
@@ -69,9 +88,12 @@
   etiquetas: [cena, huevos, alto_en_proteina]
   ingredientes: {huevo: 240, champinones: 200, gambas: 150, pan_integral: 80, ajo: 5, aceite_oliva: 15}
   pasos:
-    - Saltea los champiñones con el ajo y añade las gambas.
-    - Incorpora los huevos batidos y retira cuando cuajen.
-    - Sirve con el pan.
+    - Limpia los champiñones con un paño húmedo y lamínalos; pela las gambas si vienen enteras.
+    - Saltea el ajo picado en el aceite a fuego medio 30 segundos y añade los champiñones; cocina 5 minutos, hasta que suelten y evaporen su agua.
+    - Añade las gambas y saltea 1-2 minutos, hasta que cambien de color.
+    - Baja el fuego, incorpora los huevos batidos con sal y remueve sin parar.
+    - Retira cuando el huevo esté cuajado pero todavía jugoso.
+    - Sirve con el pan integral.
   validado: false
 - id: receta_ensalada_garbanzos_atun
   nombre: Ensalada de garbanzos con atún y huevo
@@ -79,8 +101,11 @@
   etiquetas: [comida, cena, legumbres, alto_en_proteina]
   ingredientes: {garbanzos_cocidos: 300, atun_natural: 160, huevo_cocido: 100, tomate: 200, pimiento_rojo: 80, cebolla: 50, aceite_oliva: 15, vinagre: 10}
   pasos:
-    - Pica el tomate, el pimiento y la cebolla.
-    - Mezcla con los garbanzos, el atún y el huevo, y aliña con aceite y vinagre.
+    - Enjuaga los garbanzos cocidos con agua fría y escúrrelos bien.
+    - Pica el tomate, el pimiento y la cebolla en dados pequeños.
+    - Pela el huevo cocido y córtalo en trozos.
+    - Mezcla en un bol los garbanzos, las verduras, el atún escurrido y el huevo.
+    - Aliña con el aceite, el vinagre y sal, remueve y deja reposar 10 minutos en la nevera antes de servir.
   validado: false
 - id: receta_bocadillo_pavo_queso
   nombre: Bocadillo de pavo y queso fresco
@@ -88,8 +113,10 @@
   etiquetas: [desayuno, merienda, alto_en_proteina]
   ingredientes: {pan_integral: 120, fiambre_pavo: 80, queso_fresco: 60, tomate: 50, aceite_oliva: 5}
   pasos:
-    - Unta el pan con tomate y un hilo de aceite.
-    - Rellena con el pavo y el queso fresco.
+    - Abre el pan y tuéstalo ligeramente si te gusta crujiente.
+    - Ralla el tomate o córtalo a la mitad y frótalo sobre el pan; añade un hilo de aceite.
+    - Pon el queso fresco en lonchas y encima el pavo.
+    - Cierra el bocadillo y córtalo por la mitad.
   validado: false
 - id: receta_yogur_avena_platano
   nombre: Yogur griego con avena, plátano y nueces
@@ -97,8 +124,10 @@
   etiquetas: [desayuno, merienda]
   ingredientes: {yogur_griego: 200, copos_avena: 50, platano: 120, nueces: 15, miel: 10}
   pasos:
-    - Mezcla el yogur con la avena.
-    - Añade el plátano en rodajas, las nueces y la miel.
+    - Pon el yogur en un bol y mezcla con los copos de avena.
+    - Si lo prefieres más blando, déjalo 10 minutos en la nevera (o prepáralo la noche anterior).
+    - Corta el plátano en rodajas y trocea las nueces.
+    - Añade el plátano y las nueces por encima y termina con la miel.
   validado: false
 - id: receta_tostada_tomate_jamon
   nombre: Tostada con tomate, aceite y jamón
@@ -106,8 +135,10 @@
   etiquetas: [desayuno, merienda]
   ingredientes: {pan_tostado_casero: 80, tomate: 60, jamon_serrano: 50, aceite_oliva: 10}
   pasos:
-    - Tuesta el pan y úntalo con el tomate rallado y el aceite.
-    - Pon encima el jamón.
+    - Tuesta el pan hasta que esté dorado y crujiente.
+    - Ralla el tomate maduro y escurre parte de su agua.
+    - Unta el tomate sobre el pan y riega con el aceite.
+    - Pon el jamón por encima justo antes de comer.
   validado: false
 - id: receta_papas_mojo_cherne
   nombre: Papas arrugadas con mojo y cherne
@@ -115,8 +146,11 @@
   etiquetas: [comida, pescado, canaria, alto_en_proteina]
   ingredientes: {cherne: 400, papas_arrugadas: 400, mojo_picon: 40, ensalada_verde: 150}
   pasos:
-    - Haz el cherne a la plancha o sancochado.
-    - Sirve con las papas arrugadas, el mojo aparte y la ensalada.
+    - Si las papas no están hechas, lávalas sin pelar y sancóchalas en agua con mucha sal hasta que estén tiernas; escurre y deja que se arruguen al fuego unos minutos.
+    - Seca el cherne y sálalo.
+    - Hazlo a la plancha con unas gotas de aceite, 3-4 minutos por cada lado según el grosor, o sancóchalo 8-10 minutos en agua con sal.
+    - Está listo cuando la carne está blanca y se separa con facilidad.
+    - Sirve el pescado con las papas, el mojo picón aparte y la ensalada.
   validado: false
 - id: receta_leche_gofio_platano
   nombre: Leche con gofio y plátano
@@ -124,8 +158,9 @@
   etiquetas: [desayuno, merienda, canaria]
   ingredientes: {leche_semidesnatada: 300, gofio: 50, platano: 100}
   pasos:
-    - Mezcla la leche con el gofio hasta que no queden grumos.
-    - Acompaña con el plátano.
+    - Calienta la leche si la quieres templada.
+    - Añade el gofio poco a poco mientras remueves con una cuchara o unas varillas, para que no se formen grumos.
+    - Sirve en un tazón y acompaña con el plátano, entero o en rodajas.
   validado: false
 - id: receta_arroz_pollo_verduras
   nombre: Arroz con pollo y verduras
@@ -133,9 +168,11 @@
   etiquetas: [comida, alto_en_proteina]
   ingredientes: {arroz_blanco_cocido: 600, pechuga_pollo_plancha: 400, pimiento_rojo: 100, guisantes_cocidos: 100, cebolla: 100, tomate: 100, aceite_oliva: 30}
   pasos:
-    - Sofríe la cebolla, el pimiento y el tomate en el aceite.
-    - Añade el pollo en dados y los guisantes.
-    - Mezcla con el arroz cocido y deja un par de minutos al fuego.
+    - Corta el pollo en dados, la cebolla y el pimiento en trozos pequeños, y ralla el tomate.
+    - Dora el pollo en la mitad del aceite a fuego medio-alto 6-8 minutos, hasta que no quede rosado por dentro; resérvalo.
+    - En la misma sartén, con el resto del aceite, sofríe la cebolla y el pimiento 8 minutos a fuego medio.
+    - Añade el tomate y cocina 5 minutos, hasta que pierda el agua.
+    - Incorpora el pollo, los guisantes y el arroz cocido, y saltea 2-3 minutos para que todo se caliente y se mezcle.
   validado: false
 - id: receta_salmon_boniato_brocoli
   nombre: Salmón al horno con boniato y brócoli
@@ -143,8 +180,11 @@
   etiquetas: [cena, pescado, alto_en_proteina]
   ingredientes: {salmon: 300, boniato_cocido: 400, brocoli_cocido: 300, aceite_oliva: 15, limon: 20}
   pasos:
-    - Hornea el salmón con un poco de aceite y limón unos 15 minutos.
-    - Sirve con el boniato y el brócoli.
+    - Precalienta el horno a 200 °C.
+    - Pon el salmón en una bandeja, úntalo con el aceite, sala y riega con el zumo de limón.
+    - "Hornéalo 12-15 minutos, según el grosor: está hecho cuando se separa en láminas y el centro ya no es translúcido."
+    - Mientras, calienta el boniato y el brócoli cocidos (al vapor o en el microondas, 2-3 minutos).
+    - Sirve el salmón con el boniato y el brócoli.
   validado: false
 - id: receta_ternera_patatas_pimientos
   nombre: Filete de ternera con patatas y pimientos
@@ -152,8 +192,11 @@
   etiquetas: [comida, cena, alto_en_proteina]
   ingredientes: {ternera_filete: 300, patata_cocida: 400, pimiento_verde: 150, aceite_oliva: 20}
   pasos:
-    - Haz los filetes a la plancha.
-    - Saltea los pimientos en el aceite y sirve con la patata.
+    - Saca los filetes de la nevera 10 minutos antes y sécalos con papel de cocina.
+    - Corta los pimientos en tiras y saltéalos en la mitad del aceite a fuego medio 10 minutos, hasta que estén tiernos.
+    - Calienta una plancha a fuego fuerte con el resto del aceite.
+    - Haz los filetes 1-2 minutos por cada lado (más si los quieres muy hechos) y sálalos al final.
+    - Sirve con la patata cocida y los pimientos.
   validado: false
 - id: receta_batido_platano_avena
   nombre: Batido de leche, plátano, avena y cacahuete
@@ -161,7 +204,10 @@
   etiquetas: [desayuno, merienda, despues_de_entrenar]
   ingredientes: {leche_semidesnatada: 300, platano: 120, copos_avena: 40, crema_cacahuete: 20}
   pasos:
-    - Tritura todo hasta que quede homogéneo.
+    - Pela el plátano y córtalo en trozos.
+    - Pon en el vaso de la batidora la leche, el plátano, la avena y la crema de cacahuete.
+    - Tritura 30-60 segundos, hasta que no queden trozos de avena.
+    - Si queda muy espeso, añade un poco más de leche o agua y vuelve a triturar.
   validado: false
 - id: receta_potaje_garbanzos_bacalao
   nombre: Potaje de garbanzos con bacalao y espinacas
@@ -169,7 +215,10 @@
   etiquetas: [comida, legumbres, pescado, alto_en_proteina]
   ingredientes: {garbanzos_cocidos: 800, bacalao: 300, espinacas_cocidas: 300, huevo_cocido: 100, cebolla: 100, ajo: 10, aceite_oliva: 30}
   pasos:
-    - Sofríe la cebolla y el ajo en el aceite.
-    - Añade los garbanzos con agua, el bacalao desmigado y las espinacas, y cuece 10 minutos.
-    - Sirve con el huevo cocido picado.
+    - Si el bacalao es salado, desálalo antes en agua fría en la nevera 24-48 horas, cambiando el agua varias veces.
+    - Sofríe la cebolla picada y el ajo en el aceite a fuego medio 8 minutos, hasta que estén blandos.
+    - Añade los garbanzos escurridos y cubre con agua o caldo; lleva a ebullición.
+    - Incorpora el bacalao desmigado y las espinacas, y cuece a fuego suave 10 minutos.
+    - Prueba de sal (el bacalao ya aporta) y deja reposar 5 minutos.
+    - Sirve con el huevo cocido picado por encima.
   validado: false
