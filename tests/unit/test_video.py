@@ -112,7 +112,7 @@ def test_each_gateway_gets_the_video_as_it_passes_it_to_gemini():
     direct = GeminiProvider("p", "eu", "https://eu", "gemini-3.8-flash")
     part = youtube_part(direct, VIDEO, MAX_VIDEO_SECONDS, VIDEO_FPS)
     assert part["type"] == "media" and part["file_uri"] == VIDEO
-    assert part["video_metadata"] == {"start_offset": "0s", "end_offset": "1200s", "fps": 0.1}
+    assert part["video_metadata"] == {"start_offset": "0s", "end_offset": "1800s", "fps": 0.1}
     gateway = LiteLLMProvider.from_settings(Settings())
     part = youtube_part(gateway, VIDEO, MAX_VIDEO_SECONDS, VIDEO_FPS)
     assert part["type"] == "file" and part["file"]["file_id"] == VIDEO and part["file"]["detail"] == "low"
@@ -165,7 +165,7 @@ async def test_chat_with_a_youtube_link_watches_the_video_and_gives_the_coach_a_
     assert [s["status"] for s in stream if s.get("id") == "video"] == ["start", "done"]
     sent = models.get(Role.VIDEO).received[0][1].content[1]
     assert sent["file"]["file_id"] == VIDEO  # the canonical link, for Gemini to fetch: we download nothing
-    assert sent["file"]["video_metadata"] == {"start_offset": "0s", "end_offset": "1200s", "fps": 0.1}
+    assert sent["file"]["video_metadata"] == {"start_offset": "0s", "end_offset": "1800s", "fps": 0.1}
     coach_input = models.get(Role.COACH).received[0][-1].text
     assert "garbanzos_cocidos" in coach_input and "<datos_video>" in coach_input
     assert "Viendo el vídeo" not in coach_input

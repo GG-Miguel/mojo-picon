@@ -17,7 +17,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from mojo_picon.domain.vision import MAX_QUESTION_CHARS, MAX_QUESTIONS, _cut
 
-MAX_VIDEO_SECONDS = 20 * 60  # only the first 20 minutes are watched: cost and latency (ADR-29)
+# Only the first 30 minutes are watched: cost and latency (ADR-29). Vertex clips the audio too, so
+# no video costs more than this (measured at 20 minutes: 30,001 audio tokens, about $0.033).
+MAX_VIDEO_SECONDS = 30 * 60
 # One frame every 10 s: the recipe is in what is said, not in the frames. About 32 tokens per second
 # (7 of frames, 25 of audio) instead of about 95 at Gemini's default of one frame per second (ADR-29).
 VIDEO_FPS = 0.1

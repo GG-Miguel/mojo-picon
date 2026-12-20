@@ -31,7 +31,7 @@ TEMPERATURES = {Role.COACH: 0.4, Role.PLANNER: 0.2, Role.GUARDIAN: 0.0, Role.VIS
 MAX_OUTPUT_TOKENS = {Role.COACH: 4096, Role.PLANNER: 8192, Role.GUARDIAN: 1024, Role.VISION: 4096, Role.VIDEO: 4096}
 # Nothing without a limit (Principles): a slow endpoint fails the call instead of hanging the turn.
 # Seen on 2026-10-14: the EU endpoint took 60-130 s per call, or never answered.
-# A video of up to 20 minutes takes longer to process than a photo.
+# A video of up to 30 minutes takes longer to process than a photo.
 TIMEOUT_SECONDS = {Role.COACH: 45, Role.PLANNER: 60, Role.GUARDIAN: 20, Role.VISION: 45, Role.VIDEO: 120}
 MAX_RETRIES = 1
 # Reasoning tokens are billed as output (14 Oct: ~2/3 of the day's output tokens). Only where the task
